@@ -3,195 +3,521 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cursor Repository Analyzer</title>
+    <title>Z-Wiki Repository Analyzer</title>
     <style>
-        /* Estilos básicos - mantendo apenas o essencial */
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        * {
             margin: 0;
-            padding: 20px;
-            background: #f5f7fa;
-            color: #333;
+            padding: 0;
+            box-sizing: border-box;
         }
-        
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #0f0f0f;
+            color: #e5e5e5;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
         .container {
             max-width: 1200px;
             margin: 0 auto;
+            padding: 20px;
         }
-        
-        .section {
-            background: white;
-            border-radius: 12px;
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px 0;
+            border-bottom: 1px solid #2a2a2a;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #ff6b35, #f7931e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #a0a0a0;
+            font-size: 1.1rem;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .sidebar {
+            background: #1a1a1a;
+            border-radius: 16px;
             padding: 25px;
-            margin-bottom: 25px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border: 1px solid #2a2a2a;
+            height: fit-content;
         }
-        
-        h1, h2 {
-            color: #2c3e50;
+
+        .sidebar h2 {
+            color: #ff6b35;
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .repos-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
             margin-bottom: 20px;
         }
-        
-        .btn {
-            background: #667eea;
-            color: white;
-            border: none;
-            padding: 12px 24px;
-            border-radius: 8px;
+
+        .repo-card {
+            background: #2a2a2a;
+            border: 1px solid #3a3a3a;
+            border-radius: 12px;
+            padding: 15px;
             cursor: pointer;
-            font-size: 14px;
-            margin: 5px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
         }
-        
-        .btn:hover {
-            background: #5a6fd8;
+
+        .repo-card:hover {
+            border-color: #ff6b35;
+            background: #2f2f2f;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 107, 53, 0.15);
         }
-        
-        .btn:disabled {
-            background: #ccc;
-            cursor: not-allowed;
+
+        .repo-card.selected {
+            border-color: #ff6b35;
+            background: linear-gradient(135deg, #2f2f2f, #3a2a1a);
+            box-shadow: 0 0 20px rgba(255, 107, 53, 0.2);
         }
-        
-        .form-group {
-            margin-bottom: 20px;
+
+        .repo-name {
+            font-weight: 600;
+            color: #e5e5e5;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
-        
-        label {
-            display: block;
-            margin-bottom: 8px;
+
+        .repo-url {
+            color: #a0a0a0;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .agent-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: #ff6b35;
+            color: #000;
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 10px;
             font-weight: 600;
         }
-        
-        textarea, input {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            font-size: 14px;
-        }
-        
-        .repo-item {
-            padding: 15px;
-            border: 1px solid #e9ecef;
-            border-radius: 8px;
-            margin-bottom: 10px;
+
+        .btn {
+            background: linear-gradient(135deg, #ff6b35, #f7931e);
+            color: #000;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 10px;
             cursor: pointer;
-            transition: all 0.2s;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin: 5px 0;
+            width: 100%;
         }
-        
-        .repo-item:hover {
-            border-color: #667eea;
-            background: #f8f9ff;
+
+        .btn.send-btn {
+            padding: 20px 30px;
+            font-size: 1rem;
+            align-self: flex-start;
+            margin-top: 0;
+            min-width: 120px;
         }
-        
-        .repo-item.selected {
-            border-color: #667eea;
-            background: #f0f4ff;
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 107, 53, 0.3);
         }
-        
+
+        .btn:disabled {
+            background: #3a3a3a;
+            color: #666;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            background: #3a3a3a;
+            color: #e5e5e5;
+        }
+
+        .btn-secondary:hover {
+            background: #4a4a4a;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+
         .chat-container {
-            background: #f8f9fa;
+            background: #1a1a1a;
+            border-radius: 16px;
+            border: 1px solid #2a2a2a;
+            overflow: hidden;
+            height: 600px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            background: #2a2a2a;
+            padding: 20px;
+            border-bottom: 1px solid #3a3a3a;
+        }
+
+        .chat-header h2 {
+            color: #ff6b35;
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+        }
+
+        .question-form {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            align-items: flex-start;
+        }
+
+        .question-input {
+            flex: 1;
+            background: #2a2a2a;
+            border: 1px solid #3a3a3a;
             border-radius: 12px;
             padding: 20px;
-            max-height: 500px;
+            color: #e5e5e5;
+            font-size: 1.1rem;
+            resize: none;
+            min-width: 100%;
+            max-height: 200px;
+            line-height: 1.5;
+        }
+
+        .question-input:focus {
+            outline: none;
+            border-color: #ff6b35;
+            box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+        }
+
+        .question-input::placeholder {
+            color: #666;
+        }
+
+        .chat-messages {
+            flex: 1;
             overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
         }
-        
+
         .message {
-            margin-bottom: 15px;
-            padding: 12px;
-            border-radius: 8px;
+            max-width: 80%;
+            padding: 15px 20px;
+            border-radius: 18px;
+            position: relative;
+            animation: fadeInUp 0.3s ease;
         }
-        
+
         .message.user {
-            background: #667eea;
-            color: white;
-            margin-left: 20px;
+            background: linear-gradient(135deg, #ff6b35, #f7931e);
+            color: #000;
+            align-self: flex-end;
+            margin-left: auto;
         }
-        
+
         .message.assistant {
-            background: #e9ecef;
-            margin-right: 20px;
+            background: #2a2a2a;
+            color: #e5e5e5;
+            border: 1px solid #3a3a3a;
+            align-self: flex-start;
         }
-        
-        .message.system {
-            background: #fff3cd;
-            color: #856404;
-            text-align: center;
+
+        .message.assistant h1,
+        .message.assistant h2,
+        .message.assistant h3 {
+            color: #ff6b35;
+            margin: 10px 0 5px 0;
+            font-weight: 600;
+        }
+
+        .message.assistant h1 {
+            font-size: 1.3rem;
+            border-bottom: 2px solid #ff6b35;
+            padding-bottom: 5px;
+        }
+
+        .message.assistant h2 {
+            font-size: 1.2rem;
+        }
+
+        .message.assistant h3 {
+            font-size: 1.1rem;
+        }
+
+        .message.assistant ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+
+        .message.assistant li {
+            margin: 5px 0;
+            line-height: 1.5;
+        }
+
+        .message.assistant code {
+            background: #1a1a1a;
+            color: #ff6b35;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+
+        .message.assistant pre {
+            background: #1a1a1a;
+            border: 1px solid #3a3a3a;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+
+        .message.assistant pre code {
+            background: none;
+            color: #e5e5e5;
+            padding: 0;
+        }
+
+        .message.assistant strong {
+            color: #ff6b35;
+            font-weight: 600;
+        }
+
+        .message.assistant em {
+            color: #a0a0a0;
             font-style: italic;
         }
-        
+
+        .message.system {
+            background: #1a3a2a;
+            color: #4ade80;
+            border: 1px solid #2a5a3a;
+            align-self: center;
+            text-align: center;
+            font-style: italic;
+            max-width: 90%;
+        }
+
         .loading {
+            display: none;
             text-align: center;
             padding: 20px;
-            display: none;
         }
-        
+
+        .loading.show {
+            display: block;
+        }
+
         .progress-bar {
             width: 100%;
-            height: 8px;
-            background: #e9ecef;
-            border-radius: 4px;
+            height: 6px;
+            background: #2a2a2a;
+            border-radius: 3px;
             overflow: hidden;
-            margin: 10px 0;
+            margin: 15px 0;
         }
-        
+
         .progress-fill {
             height: 100%;
-            background: linear-gradient(90deg, #667eea, #764ba2);
+            background: linear-gradient(90deg, #ff6b35, #f7931e);
             width: 0%;
             transition: width 0.3s ease;
+            border-radius: 3px;
+        }
+
+        .progress-text {
+            color: #a0a0a0;
+            font-size: 0.9rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: #a0a0a0;
+            font-style: italic;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 3px;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: #ff6b35;
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes typing {
+            0%, 80%, 100% {
+                transform: scale(0.8);
+                opacity: 0.5;
+            }
+            40% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-active {
+            background: #4ade80;
+            color: #000;
+        }
+
+        .status-processing {
+            background: #fbbf24;
+            color: #000;
+        }
+
+        .status-error {
+            background: #ef4444;
+            color: #fff;
+        }
+
+        @media (max-width: 768px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .repos-grid {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            }
+            
+            .message {
+                max-width: 95%;
+            }
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>🤖 Cursor Repository Analyzer</h1>
-        <p>Faça perguntas sobre seus repositórios GitHub conectados ao Cursor</p>
-        
-        <!-- Seção de Repositórios -->
-        <div class="section">
-            <h2>📁 Seus Repositórios</h2>
-            <div class="repositories-section">
+        <div class="header">
+            <h1>Z-Wiki</h1>
+            <p>Faça perguntas sobre qualquer projeto</p>
+        </div>
+
+        <div class="main-layout">
+            <!-- Sidebar com Repositórios -->
+            <div class="sidebar">
+                <h2>📁 Repositórios</h2>
+                <div class="repos-grid" id="repoList">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📂</div>
+                        <p>Clique em "Carregar" para ver seus repositórios</p>
+                    </div>
+                </div>
                 <button class="btn" onclick="loadRepositories()">🔄 Carregar Repositórios</button>
-                <button class="btn secondary" onclick="showActiveAgents()">🤖 Agentes Compartilhados</button>
-                <div class="repo-list" id="repoList">
-                    <p style="text-align: center; color: #666; padding: 20px;">
-                        Clique em "Carregar Repositórios" para ver seus repositórios GitHub conectados ao Cursor
-                    </p>
-                </div>
+                <button class="btn btn-secondary" onclick="showActiveAgents()">🤖 Agentes Ativos</button>
             </div>
-        </div>
 
-        <!-- Seção de Perguntas -->
-        <div class="section">
-            <h2>❓ Fazer Pergunta</h2>
-            <div class="question-section">
-                <div class="form-group">
-                    <label for="question">Sua pergunta sobre o repositório:</label>
-                    <textarea 
-                        id="question" 
-                        rows="4" 
-                        placeholder="Ex: O que este repositório faz? Como funciona a autenticação? Quais são as principais funcionalidades?"
-                    ></textarea>
+            <!-- Chat Principal -->
+            <div class="chat-container">
+                <div class="chat-header">
+                    <h2>💬 Chat com IA</h2>
+                    <div class="question-form">
+                        <textarea 
+                            id="question" 
+                            class="question-input"
+                            placeholder="Digite sua pergunta sobre o repositório selecionado..."
+                            rows="1"
+                        ></textarea>
+                        <button id="askBtn" class="btn send-btn" onclick="askQuestion()" disabled>
+                            Enviar
+                        </button>
+                    </div>
                 </div>
-                <button id="askBtn" class="btn" onclick="askQuestion()" disabled>
-                    🤔 Fazer Pergunta
-                </button>
-            </div>
-        </div>
 
-        <!-- Seção de Resposta -->
-        <div class="section" id="responseSection" style="display: none;">
-            <h2>💬 Resposta da IA</h2>
-            <div class="loading" id="loading">
-                <div class="progress-bar">
-                    <div class="progress-fill" id="progressFill"></div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">💬</div>
+                        <p>Selecione um repositório e faça sua primeira pergunta!</p>
+                    </div>
                 </div>
-                <p id="progressText">Processando...</p>
-            </div>
-            <div class="chat-container" id="responseContent">
-                <!-- Mensagens do chat aparecerão aqui -->
+
+                <div class="loading" id="loading">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <div class="progress-text" id="progressText">Processando...</div>
+                </div>
             </div>
         </div>
     </div>
@@ -200,6 +526,20 @@
         let selectedRepository = null;
         let currentAgentId = null;
         let chatMessages = [];
+
+        // Auto-resize textarea
+        document.getElementById('question').addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 200) + 'px';
+        });
+
+        // Enter to send (Shift+Enter for new line)
+        document.getElementById('question').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                askQuestion();
+            }
+        });
 
         // Carregar repositórios
         async function loadRepositories() {
@@ -210,27 +550,32 @@
                 if (data.success) {
                     displayRepositories(data.repositories);
                 } else {
-                    alert(`Erro ao carregar repositórios: ${data.error}`);
+                    showError(`Erro ao carregar repositórios: ${data.error}`);
                 }
             } catch (error) {
-                alert(`Erro ao carregar repositórios: ${error.message}`);
+                showError(`Erro ao carregar repositórios: ${error.message}`);
             }
         }
 
-        // Exibir repositórios
+        // Exibir repositórios em grid
         function displayRepositories(repositories) {
             const repoList = document.getElementById('repoList');
             
             if (repositories.length === 0) {
-                repoList.innerHTML = '<p style="text-align: center; color: #666;">Nenhum repositório encontrado.</p>';
+                repoList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📂</div>
+                        <p>Nenhum repositório encontrado</p>
+                    </div>
+                `;
                 return;
             }
             
             repoList.innerHTML = repositories.map(repo => `
-                <div class="repo-item" onclick="selectRepository('${repo.repository}', '${repo.name}')">
-                    <strong>${repo.name}</strong><br>
-                    <small>${repo.repository}</small>
-                    ${repo.agent_id ? `<br><span style="color: #28a745;">🤖 Agente ativo: ${repo.agent_status || 'ativo'}</span>` : ''}
+                <div class="repo-card" onclick="selectRepository('${repo.repository}', '${repo.name}')">
+                    <div class="repo-name">${repo.name}</div>
+                    <div class="repo-url">${repo.repository}</div>
+                    ${repo.agent_id ? `<div class="agent-badge status-active">Ativo</div>` : ''}
                 </div>
             `).join('');
         }
@@ -240,18 +585,21 @@
             selectedRepository = { repository: repoUrl, name: repoName };
             
             // Remover seleção anterior
-            document.querySelectorAll('.repo-item').forEach(item => {
-                item.classList.remove('selected');
+            document.querySelectorAll('.repo-card').forEach(card => {
+                card.classList.remove('selected');
             });
             
             // Marcar como selecionado
-            event.target.closest('.repo-item').classList.add('selected');
+            event.target.closest('.repo-card').classList.add('selected');
             
             // Habilitar botão de pergunta
             document.getElementById('askBtn').disabled = false;
+            
+            // Focar no input
+            document.getElementById('question').focus();
         }
 
-        // Mostrar agentes compartilhados
+        // Mostrar agentes ativos
         async function showActiveAgents() {
             try {
                 const response = await fetch('/api/agents/active');
@@ -262,12 +610,12 @@
                     const totalUsers = data.total_users || 0;
                     const totalQuestions = data.total_questions || 0;
                     
-                    let message = `🤖 Agentes Compartilhados: ${count}\n`;
+                    let message = `🤖 Agentes Ativos: ${count}\n`;
                     message += `👥 Total de Usuários: ${totalUsers}\n`;
                     message += `❓ Total de Perguntas: ${totalQuestions}\n\n`;
                     
                     if (count > 0) {
-                        message += 'Repositórios com agentes compartilhados:\n';
+                        message += 'Repositórios com agentes ativos:\n';
                         for (const [repoId, agentInfo] of Object.entries(data.shared_agents)) {
                             const createdTime = new Date(agentInfo.created_at * 1000).toLocaleString();
                             message += `\n• ${repoId}\n`;
@@ -277,51 +625,61 @@
                             message += `  Criado: ${createdTime}\n`;
                         }
                     } else {
-                        message += 'Nenhum agente compartilhado ativo no momento.';
+                        message += 'Nenhum agente ativo no momento.';
                     }
                     
                     alert(message);
                 } else {
-                    alert(`Erro ao carregar agentes compartilhados: ${data.error}`);
+                    showError(`Erro ao carregar agentes: ${data.error}`);
                 }
             } catch (error) {
-                alert(`Erro ao carregar agentes compartilhados: ${error.message}`);
+                showError(`Erro ao carregar agentes: ${error.message}`);
             }
         }
 
         // Fazer pergunta
         async function askQuestion() {
+            console.log('🔍 askQuestion() chamada');
+            
             if (!selectedRepository) {
-                alert('Selecione um repositório primeiro');
+                console.log('❌ Nenhum repositório selecionado');
+                showError('Selecione um repositório primeiro');
                 return;
             }
             
             const question = document.getElementById('question').value.trim();
             if (!question) {
-                alert('Digite uma pergunta');
+                console.log('❌ Pergunta vazia');
+                showError('Digite uma pergunta');
                 return;
             }
             
+            console.log('✅ Dados válidos:', { repository: selectedRepository, question });
+            
             const askBtn = document.getElementById('askBtn');
             const loading = document.getElementById('loading');
-            const responseSection = document.getElementById('responseSection');
-            const responseContent = document.getElementById('responseContent');
             
             askBtn.disabled = true;
-            loading.style.display = 'block';
-            responseSection.style.display = 'block';
+            loading.classList.add('show');
             
-            // Limpar chat anterior
-            chatMessages = [];
-            responseContent.innerHTML = '';
+            // Limpar chat anterior se for nova conversa
+            const chatMessagesElement = document.getElementById('chatMessages');
+            if (chatMessagesElement.children.length === 1) {
+                chatMessagesElement.innerHTML = '';
+            }
             
             // Mostrar pergunta do usuário
-            addChatMessage('user', question, `Repositório: ${selectedRepository.name}`);
+            addMessage('user', question);
             
             // Mostrar status do sistema
-            addChatMessage('system', '🔍 Enviando pergunta para o Cursor...');
+            addMessage('system', '🔍 Enviando pergunta para o Z-Wiki...');
+            
+            // Limpar input
+            document.getElementById('question').value = '';
+            document.getElementById('question').style.height = 'auto';
             
             try {
+                console.log('🚀 Enviando requisição para /api/ask');
                 const response = await fetch('/api/ask', {
                     method: 'POST',
                     headers: {
@@ -333,75 +691,128 @@
                     })
                 });
                 
+                console.log('📡 Resposta recebida:', response.status, response.statusText);
                 const data = await response.json();
+                console.log('📦 Dados da resposta:', data);
                 
                 if (data.success) {
                     currentAgentId = data.agent_id;
                     
                     if (data.reused_context) {
-                        addChatMessage('system', '♻️ Reutilizando agente existente com contexto anterior!');
+                        addMessage('system', '♻️ Reutilizando agente existente com contexto anterior!');
                     } else {
-                        addChatMessage('system', '🆕 Criando novo agente! Iniciando análise...');
+                        addMessage('system', '🆕 Criando novo agente! Iniciando análise...');
                     }
                     
                     if (data.followup_sent) {
-                        addChatMessage('system', '📤 Enviando pergunta para agente existente...');
+                        addMessage('system', '📤 Enviando pergunta para agente existente...');
                         
                         // Aguardar um pouco e mostrar a resposta
                         setTimeout(() => {
                             updateProgress(100, 'Concluído!');
-                            loading.style.display = 'none';
+                            loading.classList.remove('show');
                             
                             if (data.response) {
-                                addChatMessage('assistant', data.response);
+                                addMessage('assistant', data.response);
                             }
                         }, 2000);
                     } else {
-                        // Conforme documentação: webhooks só chegam quando FINISHED/ERROR
-                        // Usar polling para acompanhar CREATING/RUNNING, webhook para FINISHED
                         updateProgress(50, 'Processando...');
-                        addChatMessage('system', '⚡ Processando pergunta no Cursor...');
+                        addMessage('system', '⚡ Processando pergunta no Z-Wiki ...');
                         
-                        // Polling para acompanhar progresso + aguardar webhook para conclusão
-                        startSmartPolling();
+                        // Polling para acompanhar progresso
+                        startPolling();
                     }
                 } else {
-                    responseContent.innerHTML = `
-                        <div class="message system">
-                            ❌ Erro: ${data.error}
-                        </div>
-                    `;
-                    loading.style.display = 'none';
+                    addMessage('system', `❌ Erro: ${data.error}`);
+                    loading.classList.remove('show');
                 }
             } catch (error) {
-                responseContent.innerHTML = `
-                    <div class="message system">
-                        ❌ Erro de conexão: ${error.message}
-                    </div>
-                `;
-                loading.style.display = 'none';
+                addMessage('system', `❌ Erro de conexão: ${error.message}`);
+                loading.classList.remove('show');
             } finally {
                 askBtn.disabled = false;
             }
         }
 
+        // Função para converter markdown simples para HTML
+        function markdownToHtml(text) {
+            let html = text
+                // Code blocks primeiro (para não interferir com outros elementos)
+                .replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
+                // Inline code
+                .replace(/`([^`]+)`/g, '<code>$1</code>')
+                // Bold
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                // Italic
+                .replace(/\*(.*?)\*/g, '<em>$1</em>');
+            
+            // Processar listas
+            const lines = html.split('\n');
+            let inList = false;
+            let result = [];
+            
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                const isListItem = /^[\*\-\d+\.]\s/.test(line);
+                
+                if (isListItem) {
+                    if (!inList) {
+                        result.push('<ul>');
+                        inList = true;
+                    }
+                    result.push(line.replace(/^[\*\-\d+\.]\s/, '<li>') + '</li>');
+                } else {
+                    if (inList) {
+                        result.push('</ul>');
+                        inList = false;
+                    }
+                    
+                    // Headers
+                    if (line.startsWith('### ')) {
+                        result.push(`<h3>${line.substring(4)}</h3>`);
+                    } else if (line.startsWith('## ')) {
+                        result.push(`<h2>${line.substring(3)}</h2>`);
+                    } else if (line.startsWith('# ')) {
+                        result.push(`<h1>${line.substring(2)}</h1>`);
+                    } else if (line.trim() === '') {
+                        result.push('<br>');
+                    } else {
+                        result.push(line);
+                    }
+                }
+            }
+            
+            if (inList) {
+                result.push('</ul>');
+            }
+            
+            return result.join('\n');
+        }
+
         // Adicionar mensagem ao chat
-        function addChatMessage(type, content, context = '') {
-            const responseContent = document.getElementById('responseContent');
+        function addMessage(type, content) {
+            const chatMessagesElement = document.getElementById('chatMessages');
             const messageDiv = document.createElement('div');
             messageDiv.className = `message ${type}`;
             
-            let messageContent = content;
-            if (context) {
-                messageContent = `<strong>${context}</strong><br>${content}`;
+            // Formatar markdown apenas para mensagens do assistente
+            if (type === 'assistant') {
+                messageDiv.innerHTML = markdownToHtml(content);
+            } else {
+                messageDiv.innerHTML = content;
             }
             
-            messageDiv.innerHTML = messageContent;
-            responseContent.appendChild(messageDiv);
-            responseContent.scrollTop = responseContent.scrollHeight;
+            chatMessagesElement.appendChild(messageDiv);
+            chatMessagesElement.scrollTop = chatMessagesElement.scrollHeight;
             
             // Salvar no histórico
-            chatMessages.push({ type, content, context, timestamp: new Date() });
+            chatMessages.push({ type, content, timestamp: new Date() });
+        }
+
+        // Mostrar erro
+        function showError(message) {
+            addMessage('system', `❌ ${message}`);
         }
 
         // Atualizar barra de progresso
@@ -413,14 +824,12 @@
             progressText.textContent = text;
         }
 
-        // Polling inteligente: acompanha CREATING/RUNNING, aguarda webhook para FINISHED
-        async function startSmartPolling() {
+        // Polling para acompanhar status
+        async function startPolling() {
             if (!currentAgentId) return;
             
-            console.log('🎯 Iniciando polling inteligente conforme documentação do Cursor');
-            
             let pollCount = 0;
-            const maxPolls = 30; // Máximo 30 verificações (1 minuto)
+            const maxPolls = 30;
             
             const pollInterval = setInterval(async () => {
                 pollCount++;
@@ -431,48 +840,30 @@
                     
                     if (data.success) {
                         const status = data.status;
-                        console.log(`📊 Polling ${pollCount}/${maxPolls} - Status: ${status}`);
                         
-                        // Atualizar progresso baseado no status
                         if (status === 'CREATING') {
                             updateProgress(30, 'Criando agente...');
-                            addChatMessage('system', '🔧 Criando agente...');
                         } else if (status === 'RUNNING') {
                             updateProgress(70, 'Executando análise...');
-                            addChatMessage('system', '⚡ Executando análise do repositório...');
                         } else if (status === 'FINISHED' || status === 'completed') {
-                            // Agente concluído - parar polling
-                            console.log('✅ Agente FINISHED - parando polling');
                             clearInterval(pollInterval);
-                            
                             updateProgress(100, 'Concluído!');
-                            loading.style.display = 'none';
-                            addChatMessage('system', '✅ Processamento concluído!');
-                            
-                            // Carregar conversa
+                            document.getElementById('loading').classList.remove('show');
+                            addMessage('system', '✅ Processamento concluído!');
                             await loadAgentConversation();
                             return;
                         } else if (status === 'ERROR' || status === 'FAILED') {
-                            // Erro - parar polling
-                            console.log('❌ Agente ERROR - parando polling');
                             clearInterval(pollInterval);
-                            
                             updateProgress(0, 'Falhou');
-                            loading.style.display = 'none';
-                            addChatMessage('system', '❌ Erro: O agente falhou ao processar sua pergunta.');
+                            document.getElementById('loading').classList.remove('show');
+                            addMessage('system', '❌ Erro: O agente falhou ao processar sua pergunta.');
                             return;
                         }
                         
-                        // Verificar se excedeu máximo de polls
                         if (pollCount >= maxPolls) {
-                            console.log('⏰ Timeout do polling - aguardando webhook');
                             clearInterval(pollInterval);
-                            
-                            addChatMessage('system', '⏳ Polling timeout - aguardando webhook do Cursor...');
-                            updateProgress(90, 'Aguardando webhook...');
-                            
-                            // Aguardar webhook (que deve chegar conforme documentação)
-                            waitForWebhook();
+                            addMessage('system', '⏳ Aguardando conclusão...');
+                            updateProgress(90, 'Aguardando...');
                         }
                     }
                 } catch (error) {
@@ -480,47 +871,11 @@
                     
                     if (pollCount >= maxPolls) {
                         clearInterval(pollInterval);
-                        addChatMessage('system', '❌ Erro no polling - aguardando webhook...');
-                        waitForWebhook();
-                    }
-                }
-            }, 2000); // Polling a cada 2 segundos
-        }
-
-        // Aguardar webhook conforme documentação (só para FINISHED/ERROR)
-        function waitForWebhook() {
-            console.log('🔔 Aguardando webhook conforme documentação do Cursor');
-            
-            // Timeout para webhook (30 segundos)
-            const webhookTimeout = setTimeout(() => {
-                console.log('⏰ Webhook timeout após polling');
-                addChatMessage('system', '⚠️ Webhook não recebido - tentando carregar resultado...');
-                
-                // Tentar carregar resultado mesmo sem webhook
-                loadAgentConversation();
-            }, 30000);
-            
-            // Verificação periódica para webhook
-            const checkWebhook = setInterval(async () => {
-                try {
-                    const response = await fetch(`/api/agents/${currentAgentId}/status`);
-                    const data = await response.json();
-                    
-                    if (data.success && (data.status === 'FINISHED' || data.status === 'completed')) {
-                        console.log('✅ Webhook detectado - FINISHED');
-                        clearTimeout(webhookTimeout);
-                        clearInterval(checkWebhook);
-                        
-                        updateProgress(100, 'Concluído via webhook!');
-                        loading.style.display = 'none';
-                        addChatMessage('system', '✅ Webhook recebido - processamento concluído!');
-                        
+                        addMessage('system', '❌ Erro no polling - tentando carregar resultado...');
                         await loadAgentConversation();
                     }
-                } catch (error) {
-                    console.log('Erro ao verificar webhook:', error);
                 }
-            }, 3000);
+            }, 2000);
         }
 
         // Carregar conversa do agente
@@ -531,29 +886,21 @@
                 const response = await fetch(`/api/agents/${currentAgentId}/conversation`);
                 const data = await response.json();
                 
-                if (data.success) {
-                    console.log('Conversa carregada via:', data.source);
+                if (data.success && data.conversation && data.conversation.messages) {
+                    const messages = data.conversation.messages;
+                    const lastAssistantMessage = messages.findLast(msg => msg.type === 'assistant_message');
                     
-                    if (data.conversation && data.conversation.messages) {
-                        // Mostrar última mensagem do assistente
-                        const messages = data.conversation.messages;
-                        const lastAssistantMessage = messages.findLast(msg => msg.type === 'assistant_message');
-                        
-                        if (lastAssistantMessage && lastAssistantMessage.text) {
-                            addChatMessage('assistant', lastAssistantMessage.text);
-                        } else {
-                            addChatMessage('assistant', 'Análise concluída com sucesso!');
-                        }
+                    if (lastAssistantMessage && lastAssistantMessage.text) {
+                        addMessage('assistant', lastAssistantMessage.text);
                     } else {
-                        addChatMessage('assistant', 'Análise concluída com sucesso!');
+                        addMessage('assistant', 'Análise concluída com sucesso!');
                     }
                 } else {
-                    console.error('Erro ao carregar conversa:', data.error);
-                    addChatMessage('assistant', 'Análise concluída, mas não foi possível carregar a conversa completa.');
+                    addMessage('assistant', 'Análise concluída com sucesso!');
                 }
             } catch (error) {
                 console.error('Erro ao carregar conversa:', error);
-                addChatMessage('assistant', 'Análise concluída, mas houve um erro ao carregar os detalhes.');
+                addMessage('assistant', 'Análise concluída, mas houve um erro ao carregar os detalhes.');
             }
         }
     </script>

@@ -1,27 +1,12 @@
 {
-  "https://github.com/xtremearts/irrigacao": {
-    "agent_id": "bc-98e26b06-4f58-4e9a-a200-f791c6d3b37e",
-    "created_at": 1757640142.6141834,
-    "last_used": 1757640142.6141837
-  },
   "https://github.com/xtremearts/arduinoPortao": {
     "agent_id": "bc-88187a48-399a-45c4-b905-be4799995285",
     "created_at": 1757640241.5985556,
     "last_used": 1757640241.5985556
   },
-  "https://github.com/xtremearts/estudo-tiago": {
-    "agent_id": "bc-630c1458-fbeb-4c13-a198-1b72251883f9",
-    "created_at": 1757725581.9553301,
-    "last_used": 1757725581.9553304
-  },
-  "https://github.com/xtremearts/p21": {
-    "agent_id": "bc-b348292c-e49c-46f3-b984-60dcf1a19693",
-    "created_at": 1757728453.6741447,
-    "last_used": 1757728453.674145
-  },
-  "https://github.com/xtremearts/tangerino-back": {
-    "agent_id": "bc-3fb92cf4-464c-448f-bb51-01567165a429",
-    "created_at": 1757728783.2150192,
-    "last_used": 1757728783.2150195
+  "https://github.com/xtremearts/irrigacao": {
+    "agent_id": "bc-3f4ad217-297f-4793-8356-63db1c4cabaa",
+    "created_at": 1757730582.640811,
+    "last_used": 1757730582.6408112
   }
 }

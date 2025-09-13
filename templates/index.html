@@ -484,8 +484,7 @@
                         <p>Clique em "Carregar" para ver seus repositórios</p>
                     </div>
                 </div>
-                <button class="btn" onclick="loadRepositories()">🔄 Carregar Repositórios</button>
-                <button class="btn btn-secondary" onclick="showActiveAgents()">🤖 Agentes Ativos</button>
+                <button class="btn" onclick="carregarRepositorios()">🔄 Carregar Repositórios</button>
             </div>
 
             <!-- Chat Principal -->
@@ -499,7 +498,7 @@
                             placeholder="Digite sua pergunta sobre o repositório selecionado..."
                             rows="1"
                         ></textarea>
-                        <button id="askBtn" class="btn send-btn" onclick="askQuestion()" disabled>
+                        <button id="askBtn" class="btn send-btn" onclick="fazerPergunta()" disabled>
                             Enviar
                         </button>
                     </div>
@@ -537,28 +536,28 @@
         document.getElementById('question').addEventListener('keydown', function(e) {
             if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
-                askQuestion();
+                fazerPergunta();
             }
         });
 
         // Carregar repositórios
-        async function loadRepositories() {
+        async function carregarRepositorios() {
             try {
-                const response = await fetch('/api/repositories');
+                const response = await fetch('/api/repositorios');
                 const data = await response.json();
                 
                 if (data.success) {
-                    displayRepositories(data.repositories);
+                    exibirRepositorios(data.repositories);
                 } else {
-                    showError(`Erro ao carregar repositórios: ${data.error}`);
+                    mostrarErro(`Erro ao carregar repositórios: ${data.error}`);
                 }
             } catch (error) {
-                showError(`Erro ao carregar repositórios: ${error.message}`);
+                mostrarErro(`Erro ao carregar repositórios: ${error.message}`);
             }
         }
 
         // Exibir repositórios em grid
-        function displayRepositories(repositories) {
+        function exibirRepositorios(repositories) {
             const repoList = document.getElementById('repoList');
             
             if (repositories.length === 0) {
@@ -572,7 +571,7 @@
             }
             
             repoList.innerHTML = repositories.map(repo => `
-                <div class="repo-card" onclick="selectRepository('${repo.repository}', '${repo.name}')">
+                <div class="repo-card" onclick="selecionarRepositorio('${repo.repository}', '${repo.name}')">
                     <div class="repo-name">${repo.name}</div>
                     <div class="repo-url">${repo.repository}</div>
                     ${repo.agent_id ? `<div class="agent-badge status-active">Ativo</div>` : ''}
@@ -581,7 +580,7 @@
         }
 
         // Selecionar repositório
-        function selectRepository(repoUrl, repoName) {
+        function selecionarRepositorio(repoUrl, repoName) {
             selectedRepository = { repository: repoUrl, name: repoName };
             
             // Remover seleção anterior
@@ -599,58 +598,21 @@
             document.getElementById('question').focus();
         }
 
-        // Mostrar agentes ativos
-        async function showActiveAgents() {
-            try {
-                const response = await fetch('/api/agents/active');
-                const data = await response.json();
-                
-                if (data.success) {
-                    const count = data.count;
-                    const totalUsers = data.total_users || 0;
-                    const totalQuestions = data.total_questions || 0;
-                    
-                    let message = `🤖 Agentes Ativos: ${count}\n`;
-                    message += `👥 Total de Usuários: ${totalUsers}\n`;
-                    message += `❓ Total de Perguntas: ${totalQuestions}\n\n`;
-                    
-                    if (count > 0) {
-                        message += 'Repositórios com agentes ativos:\n';
-                        for (const [repoId, agentInfo] of Object.entries(data.shared_agents)) {
-                            const createdTime = new Date(agentInfo.created_at * 1000).toLocaleString();
-                            message += `\n• ${repoId}\n`;
-                            message += `  ID: ${agentInfo.agent_id}\n`;
-                            message += `  Usuários: ${agentInfo.users_count}\n`;
-                            message += `  Perguntas: ${agentInfo.total_questions}\n`;
-                            message += `  Criado: ${createdTime}\n`;
-                        }
-                    } else {
-                        message += 'Nenhum agente ativo no momento.';
-                    }
-                    
-                    alert(message);
-                } else {
-                    showError(`Erro ao carregar agentes: ${data.error}`);
-                }
-            } catch (error) {
-                showError(`Erro ao carregar agentes: ${error.message}`);
-            }
-        }
 
         // Fazer pergunta
-        async function askQuestion() {
+        async function fazerPergunta() {
             console.log('🔍 askQuestion() chamada');
             
             if (!selectedRepository) {
                 console.log('❌ Nenhum repositório selecionado');
-                showError('Selecione um repositório primeiro');
+                mostrarErro('Selecione um repositório primeiro');
                 return;
             }
             
             const question = document.getElementById('question').value.trim();
             if (!question) {
                 console.log('❌ Pergunta vazia');
-                showError('Digite uma pergunta');
+                mostrarErro('Digite uma pergunta');
                 return;
             }
             
@@ -669,18 +631,18 @@
             }
             
             // Mostrar pergunta do usuário
-            addMessage('user', question);
+            adicionarMensagem('user', question);
             
             // Mostrar status do sistema
-            addMessage('system', '🔍 Enviando pergunta para o Z-Wiki...');
+            adicionarMensagem('system', '🔍 Enviando pergunta para o Z-Wiki...');
             
             // Limpar input
             document.getElementById('question').value = '';
             document.getElementById('question').style.height = 'auto';
             
             try {
-                console.log('🚀 Enviando requisição para /api/ask');
-                const response = await fetch('/api/ask', {
+                console.log('🚀 Enviando requisição para /api/perguntar');
+                const response = await fetch('/api/perguntar', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -699,36 +661,36 @@
                     currentAgentId = data.agent_id;
                     
                     if (data.reused_context) {
-                        addMessage('system', '♻️ Reutilizando agente existente com contexto anterior!');
+                        adicionarMensagem('system', '♻️ Reutilizando agente existente com contexto anterior!');
                     } else {
-                        addMessage('system', '🆕 Criando novo agente! Iniciando análise...');
+                        adicionarMensagem('system', '🆕 Criando novo agente! Iniciando análise...');
                     }
                     
                     if (data.followup_sent) {
-                        addMessage('system', '📤 Enviando pergunta para agente existente...');
+                        adicionarMensagem('system', '📤 Enviando pergunta para agente existente...');
                         
                         // Aguardar um pouco e mostrar a resposta
                         setTimeout(() => {
-                            updateProgress(100, 'Concluído!');
+                            atualizarProgresso(100, 'Concluído!');
                             loading.classList.remove('show');
                             
                             if (data.response) {
-                                addMessage('assistant', data.response);
+                                adicionarMensagem('assistant', data.response);
                             }
                         }, 2000);
                     } else {
-                        updateProgress(50, 'Processando...');
-                        addMessage('system', '⚡ Processando pergunta no Z-Wiki ...');
+                        atualizarProgresso(50, 'Processando...');
+                        adicionarMensagem('system', '⚡ Processando pergunta no Z-Wiki ...');
                         
                         // Polling para acompanhar progresso
-                        startPolling();
+                        iniciarPolling();
                     }
                 } else {
-                    addMessage('system', `❌ Erro: ${data.error}`);
+                    adicionarMensagem('system', `❌ Erro: ${data.error}`);
                     loading.classList.remove('show');
                 }
             } catch (error) {
-                addMessage('system', `❌ Erro de conexão: ${error.message}`);
+                adicionarMensagem('system', `❌ Erro de conexão: ${error.message}`);
                 loading.classList.remove('show');
             } finally {
                 askBtn.disabled = false;
@@ -791,7 +753,7 @@
         }
 
         // Adicionar mensagem ao chat
-        function addMessage(type, content) {
+        function adicionarMensagem(type, content) {
             const chatMessagesElement = document.getElementById('chatMessages');
             const messageDiv = document.createElement('div');
             messageDiv.className = `message ${type}`;
@@ -811,12 +773,12 @@
         }
 
         // Mostrar erro
-        function showError(message) {
-            addMessage('system', `❌ ${message}`);
+        function mostrarErro(message) {
+            adicionarMensagem('system', `❌ ${message}`);
         }
 
         // Atualizar barra de progresso
-        function updateProgress(percentage, text) {
+        function atualizarProgresso(percentage, text) {
             const progressFill = document.getElementById('progressFill');
             const progressText = document.getElementById('progressText');
             
@@ -825,7 +787,7 @@
         }
 
         // Polling para acompanhar status
-        async function startPolling() {
+        async function iniciarPolling() {
             if (!currentAgentId) return;
             
             let pollCount = 0;
@@ -835,35 +797,35 @@
                 pollCount++;
                 
                 try {
-                    const response = await fetch(`/api/agents/${currentAgentId}/status`);
+                    const response = await fetch(`/api/agentes/${currentAgentId}/status`);
                     const data = await response.json();
                     
                     if (data.success) {
                         const status = data.status;
                         
                         if (status === 'CREATING') {
-                            updateProgress(30, 'Criando agente...');
+                            atualizarProgresso(30, 'Criando agente...');
                         } else if (status === 'RUNNING') {
-                            updateProgress(70, 'Executando análise...');
+                            atualizarProgresso(70, 'Executando análise...');
                         } else if (status === 'FINISHED' || status === 'completed') {
                             clearInterval(pollInterval);
-                            updateProgress(100, 'Concluído!');
+                            atualizarProgresso(100, 'Concluído!');
                             document.getElementById('loading').classList.remove('show');
-                            addMessage('system', '✅ Processamento concluído!');
-                            await loadAgentConversation();
+                            adicionarMensagem('system', '✅ Processamento concluído!');
+                            await carregarConversaAgente();
                             return;
                         } else if (status === 'ERROR' || status === 'FAILED') {
                             clearInterval(pollInterval);
-                            updateProgress(0, 'Falhou');
+                            atualizarProgresso(0, 'Falhou');
                             document.getElementById('loading').classList.remove('show');
-                            addMessage('system', '❌ Erro: O agente falhou ao processar sua pergunta.');
+                            adicionarMensagem('system', '❌ Erro: O agente falhou ao processar sua pergunta.');
                             return;
                         }
                         
                         if (pollCount >= maxPolls) {
                             clearInterval(pollInterval);
-                            addMessage('system', '⏳ Aguardando conclusão...');
-                            updateProgress(90, 'Aguardando...');
+                            adicionarMensagem('system', '⏳ Aguardando conclusão...');
+                            atualizarProgresso(90, 'Aguardando...');
                         }
                     }
                 } catch (error) {
@@ -871,19 +833,19 @@
                     
                     if (pollCount >= maxPolls) {
                         clearInterval(pollInterval);
-                        addMessage('system', '❌ Erro no polling - tentando carregar resultado...');
-                        await loadAgentConversation();
+                        adicionarMensagem('system', '❌ Erro no polling - tentando carregar resultado...');
+                        await carregarConversaAgente();
                     }
                 }
             }, 2000);
         }
 
         // Carregar conversa do agente
-        async function loadAgentConversation() {
+        async function carregarConversaAgente() {
             if (!currentAgentId) return;
             
             try {
-                const response = await fetch(`/api/agents/${currentAgentId}/conversation`);
+                const response = await fetch(`/api/agentes/${currentAgentId}/conversation`);
                 const data = await response.json();
                 
                 if (data.success && data.conversation && data.conversation.messages) {
@@ -891,16 +853,16 @@
                     const lastAssistantMessage = messages.findLast(msg => msg.type === 'assistant_message');
                     
                     if (lastAssistantMessage && lastAssistantMessage.text) {
-                        addMessage('assistant', lastAssistantMessage.text);
+                        adicionarMensagem('assistant', lastAssistantMessage.text);
                     } else {
-                        addMessage('assistant', 'Análise concluída com sucesso!');
+                        adicionarMensagem('assistant', 'Análise concluída com sucesso!');
                     }
                 } else {
-                    addMessage('assistant', 'Análise concluída com sucesso!');
+                    adicionarMensagem('assistant', 'Análise concluída com sucesso!');
                 }
             } catch (error) {
                 console.error('Erro ao carregar conversa:', error);
-                addMessage('assistant', 'Análise concluída, mas houve um erro ao carregar os detalhes.');
+                adicionarMensagem('assistant', 'Análise concluída, mas houve um erro ao carregar os detalhes.');
             }
         }
     </script>

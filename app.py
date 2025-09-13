@@ -40,7 +40,7 @@ shared_agents = {}
 # Arquivo para persistir agentes
 AGENTS_FILE = 'agents_registry.json'
 
-def load_agents_registry():
+def carregar_registro_agentes():
     """Carrega o registro de agentes do arquivo"""
     try:
         if os.path.exists(AGENTS_FILE):
@@ -50,7 +50,7 @@ def load_agents_registry():
         print(f"Erro ao carregar registro de agentes: {e}")
     return {}
 
-def save_agents_registry(registry):
+def salvar_registro_agentes(registry):
     """Salva o registro de agentes no arquivo"""
     try:
         with open(AGENTS_FILE, 'w') as f:
@@ -59,7 +59,7 @@ def save_agents_registry(registry):
         print(f"Erro ao salvar registro de agentes: {e}")
 
 # Carregar registro de agentes na inicialização
-agents_registry = load_agents_registry()
+agents_registry = carregar_registro_agentes()
 
 # Sistema de filas para perguntas simultâneas
 # Estrutura: {repository_id: [{"user_id": str, "question": str, "timestamp": float}]}
@@ -69,7 +69,7 @@ question_queues = {}
 
 # Funções de cache removidas - usando apenas API do Cursor diretamente
 
-def get_shared_agent_for_repository(repository_id, user_id=None):
+def obter_agente_compartilhado_para_repositorio(repository_id, user_id=None):
     """Retorna o agente compartilhado para um repositório, se existir e ainda estiver válido"""
     print(f"Verificando agente compartilhado para repositório: {repository_id}")
     print(f"Agentes compartilhados no cache: {list(shared_agents.keys())}")
@@ -127,7 +127,7 @@ def get_shared_agent_for_repository(repository_id, user_id=None):
     
     return None, None
 
-def create_shared_agent_for_repository(repository_id, question, user_id=None):
+def criar_agente_compartilhado_para_repositorio(repository_id, question, user_id=None):
     """Cria um novo agente compartilhado para um repositório"""
     agent_data = {
         "source": {
@@ -167,7 +167,7 @@ def create_shared_agent_for_repository(repository_id, question, user_id=None):
             "last_used": time.time()
         }
         print(f"Salvando agente {agent_id} no registro persistente para {repository_id}")
-        save_agents_registry(agents_registry)
+        salvar_registro_agentes(agents_registry)
         print(f"Registro salvo com sucesso. Total de agentes: {len(agents_registry)}")
         
         print(f"Novo agente compartilhado criado: {agent_id} para repositório {repository_id}")
@@ -175,7 +175,7 @@ def create_shared_agent_for_repository(repository_id, question, user_id=None):
     else:
         return None, None
 
-def find_existing_agent_for_repository(repository_id):
+def encontrar_agente_existente_para_repositorio(repository_id):
     """Busca um agente existente para um repositório específico"""
     try:
         # Primeiro, verificar no registro persistente
@@ -203,12 +203,12 @@ def find_existing_agent_for_repository(repository_id):
                         print(f"Agente {agent_id} não está mais ativo (status: {agent_info.get('status')})")
                         # Remover do registro
                         del agents_registry[repository_id]
-                        save_agents_registry(agents_registry)
+                        salvar_registro_agentes(agents_registry)
                 else:
                     print(f"Erro ao verificar agente {agent_id}: {agent_response.status_code}")
                     # Remover do registro
                     del agents_registry[repository_id]
-                    save_agents_registry(agents_registry)
+                    salvar_registro_agentes(agents_registry)
         
         return None, None
         
@@ -216,7 +216,7 @@ def find_existing_agent_for_repository(repository_id):
         print(f"Erro ao buscar agente existente: {str(e)}")
         return None, None
 
-def ask_question_to_agent(agent_id, question):
+def fazer_pergunta_para_agente(agent_id, question):
     """Faz uma pergunta a um agente existente"""
     # Para agentes existentes, vamos usar o endpoint de chat se disponível
     # Por enquanto, vamos aguardar e verificar o status
@@ -238,26 +238,10 @@ def index():
     """Página principal da aplicação"""
     return render_template('index.html')
 
-@app.route('/api/agents', methods=['GET'])
-def get_agents():
-    """Lista todos os agentes existentes"""
-    try:
-        # Como não há endpoint para listar todos os agentes, vamos retornar os agentes do cache
-        return jsonify({
-            "success": True,
-            "agents": shared_agents,
-            "count": len(shared_agents)
-        })
-        
-    except Exception as e:
-        return jsonify({
-            "success": False,
-            "error": f"Erro interno: {str(e)}"
-        }), 500
 
 
-@app.route('/api/agents/<agent_id>/followup', methods=['POST'])
-def add_followup(agent_id):
+@app.route('/api/agentes/<agent_id>/pergunta', methods=['POST'])
+def adicionar_pergunta(agent_id):
     """Adiciona uma pergunta de acompanhamento a um agente existente"""
     try:
         data = request.get_json()
@@ -312,8 +296,8 @@ def add_followup(agent_id):
             "error": f"Erro interno: {str(e)}"
         }), 500
 
-@app.route('/api/repositories', methods=['GET'])
-def get_repositories():
+@app.route('/api/repositorios', methods=['GET'])
+def obter_repositorios():
     """Lista repositórios GitHub conectados ao Cursor com agentes associados"""
     try:
         response = requests.get(
@@ -373,8 +357,8 @@ def get_repositories():
             "error": f"Erro interno: {str(e)}"
         }), 500
 
-@app.route('/api/ask', methods=['POST'])
-def ask_question():
+@app.route('/api/perguntar', methods=['POST'])
+def fazer_pergunta():
     """Faz uma pergunta sobre um repositório, reutilizando agente compartilhado se disponível"""
     try:
         data = request.get_json()
@@ -389,7 +373,7 @@ def ask_question():
             }), 400
         
         # Buscar agente existente para este repositório
-        existing_agent_id, existing_agent_data = find_existing_agent_for_repository(repository_id)
+        existing_agent_id, existing_agent_data = encontrar_agente_existente_para_repositorio(repository_id)
         
         if existing_agent_id:
             # Reutilizar agente existente
@@ -482,7 +466,7 @@ def ask_question():
         else:
             # Criar novo agente
             print(f"Criando novo agente para repositório {repository_id}")
-            agent_id, agent = create_shared_agent_for_repository(repository_id, question, user_id)
+            agent_id, agent = criar_agente_compartilhado_para_repositorio(repository_id, question, user_id)
             
             if agent_id:
                 # Aguardar processamento
@@ -525,36 +509,9 @@ def ask_question():
             "error": f"Erro interno: {str(e)}"
         }), 500
 
-@app.route('/api/agent/<agent_id>', methods=['GET'])
-def get_agent_status_from_api(agent_id):
-    """Busca o status de um agente específico via API"""
-    try:
-        response = requests.get(
-            f"{CURSOR_API_BASE}/v0/agents/{agent_id}",
-            headers=CURSOR_HEADERS
-        )
-        
-        if response.status_code == 200:
-            agent_data = response.json()
-            return jsonify({
-                "success": True,
-                "agent": agent_data
-            })
-        else:
-            return jsonify({
-                "success": False,
-                "error": f"Erro ao buscar agente: {response.status_code}",
-                "details": response.text
-            }), response.status_code
-            
-    except Exception as e:
-        return jsonify({
-            "success": False,
-            "error": f"Erro interno: {str(e)}"
-        }), 500
 
-@app.route('/api/agents/active', methods=['GET'])
-def get_shared_agents():
+@app.route('/api/agentes/ativos', methods=['GET'])
+def obter_agentes_ativos():
     """Lista todos os agentes compartilhados ativos em cache"""
     try:
         # Limpar agentes inativos do cache
@@ -583,30 +540,11 @@ def get_shared_agents():
             "error": f"Erro interno: {str(e)}"
         }), 500
 
-@app.route('/api/agents/clear', methods=['POST'])
-def clear_shared_agents_cache():
-    """Limpa o cache de agentes compartilhados"""
-    try:
-        global shared_agents, question_queues
-        shared_agents.clear()
-        question_queues.clear()
-        
-        return jsonify({
-            "success": True,
-            "message": "Cache de agentes compartilhados limpo com sucesso"
-        })
-        
-    except Exception as e:
-        return jsonify({
-            "success": False,
-            "error": f"Erro interno: {str(e)}"
-        }), 500
-
-# Endpoint de limpeza de cache removido - não há mais cache local
 
 
-@app.route('/api/agents/<agent_id>/status', methods=['GET'])
-def get_agent_status_endpoint(agent_id):
+
+@app.route('/api/agentes/<agent_id>/status', methods=['GET'])
+def obter_status_agente(agent_id):
     """Retorna o status atual de um agente diretamente da API do Cursor"""
     try:
         print(f"🔍 Buscando status do agente {agent_id} da API do Cursor...")
@@ -647,8 +585,8 @@ def get_agent_status_endpoint(agent_id):
             "error": f"Erro interno: {str(e)}"
         }), 500
 
-@app.route('/api/agents/<agent_id>/conversation', methods=['GET'])
-def get_agent_conversation(agent_id):
+@app.route('/api/agentes/<agent_id>/conversa', methods=['GET'])
+def obter_conversa_agente(agent_id):
     """Recupera o histórico de conversa de um agente diretamente da API do Cursor"""
     try:
         print(f"🔍 Buscando conversa do agente {agent_id} da API do Cursor")

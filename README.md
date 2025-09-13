@@ -1,203 +1,141 @@
-# 🔍 Cursor Repository Analyzer
+# Z-Wiki Repository Analyzer
 
-Uma interface web avançada que permite fazer perguntas sobre seus repositórios GitHub usando a API de Background Agents do Cursor com **webhooks em tempo real**.
+Uma aplicação web moderna para fazer perguntas inteligentes sobre repositórios GitHub usando a API do Cursor. Interface estilo ChatGPT com design limpo e funcional.
 
-## ✨ Funcionalidades
+## 🚀 Funcionalidades
 
-- 📁 **Listar repositórios** GitHub conectados ao Cursor
-- ❓ **Fazer perguntas** sobre qualquer repositório
-- 🤖 **Usar Background Agents** do Cursor para análise inteligente
-- ⚡ **Webhooks em tempo real** para atualizações instantâneas
-- 💬 **Interface amigável** com respostas em tempo real
-- 📱 **Design responsivo** para desktop e mobile
-- 🔄 **Sistema de cache** para reutilização de agentes
-- 🛡️ **Verificação de assinatura** para segurança dos webhooks
+- **Análise de Repositórios**: Faça perguntas sobre qualquer repositório GitHub conectado ao Cursor
+- **Interface Moderna**: Design limpo estilo ChatGPT com tema escuro e acentos laranja
+- **Formatação Markdown**: Respostas formatadas com headers, listas, código e texto em negrito
+- **Polling Inteligente**: Acompanha o progresso da análise em tempo real
+- **Reutilização de Agentes**: Reutiliza agentes existentes para perguntas relacionadas
+- **Responsivo**: Funciona perfeitamente em desktop e mobile
 
-## 🚀 Como Usar
+## 📋 Pré-requisitos
 
-### 1. Configuração Inicial
+- Python 3.8+
+- Chave da API do Cursor
+- Repositórios GitHub conectados ao Cursor
 
-1. **Obtenha sua chave da API do Cursor:**
-   - Acesse [Cursor Dashboard](https://cursor.com/dashboard)
-   - Vá para Integrations
-   - Crie uma nova chave de API
+## 🛠️ Instalação
 
-2. **Configure as variáveis de ambiente:**
+1. **Clone o repositório**
    ```bash
-   cp env.example .env
-   ```
-   Edite o arquivo `.env` e configure:
-   ```
-   CURSOR_API_KEY=sua_chave_aqui
-   WEBHOOK_SECRET=seu_secret_webhook_aqui
-   WEBHOOK_BASE_URL=https://seu-dominio.com
+   git clone <url-do-repositorio>
+   cd ia-zello-5
    ```
 
-3. **Instale as dependências:**
+2. **Crie um ambiente virtual**
+   ```bash
+   python3 -m venv venv
+   source venv/bin/activate  # Linux/Mac
+   # ou
+   venv\Scripts\activate     # Windows
+   ```
+
+3. **Instale as dependências**
    ```bash
    pip install -r requirements.txt
    ```
 
-### 2. Executar a Aplicação
-
-```bash
-python app.py
-```
-
-A aplicação estará disponível em: `http://localhost:5000`
-
-### 3. Configurar Webhooks (Opcional)
-
-A [documentação oficial do Cursor](https://docs.cursor.com/en/background-agent/api/webhooks) confirma que é possível criar agentes com webhook URL, mas não especifica onde configurar no Cursor.
-
-**Para usar webhooks:**
-
-1. **Configure as variáveis de ambiente:**
+4. **Configure as variáveis de ambiente**
    ```bash
-   WEBHOOK_URL=https://seu-dominio.com/webhook
-   WEBHOOK_SECRET=seu_secret_aqui
+   cp env.example .env
+   ```
+   
+   Edite o arquivo `.env` e adicione sua chave da API do Cursor:
+   ```
+   CURSOR_API_KEY=sua_chave_api_cursor_aqui
    ```
 
-2. **Configure no Cursor** (você precisa descobrir onde):
-   - URL do webhook: `https://seu-dominio.com/webhook`
-   - Secret: mesmo valor de `WEBHOOK_SECRET`
-
-3. **Para desenvolvimento local, use ngrok:**
+5. **Execute a aplicação**
    ```bash
-   ngrok http 5000
-   # Use a URL fornecida pelo ngrok
+   python app.py
    ```
 
-4. **Teste o webhook:**
-   ```bash
-   python test_webhook.py
+6. **Acesse no navegador**
+   ```
+   http://localhost:5000
    ```
 
-**Sem webhook configurado:**
-- Sistema usa polling tradicional
-- Funciona normalmente, mas sem atualizações em tempo real
+## 🔑 Como obter a chave da API do Cursor
 
-### 4. Usar a Interface
+1. Acesse [https://cursor.com/settings/api](https://cursor.com/settings/api)
+2. Faça login com sua conta
+3. Gere uma nova chave de API
+4. Copie a chave e cole no arquivo `.env`
 
-1. **Carregue seus repositórios** clicando em "Carregar Repositórios"
-2. **Selecione um repositório** clicando nele
-3. **Digite sua pergunta** no campo de texto
-4. **Clique em "Fazer Pergunta"** e aguarde a resposta
+## 📖 Como usar
 
-## 📋 Exemplos de Perguntas
+1. **Carregue seus repositórios**
+   - Clique em "🔄 Carregar Repositórios"
+   - Selecione um repositório da lista
 
-- "O que este repositório faz?"
-- "Como funciona a autenticação neste projeto?"
-- "Quais são as principais funcionalidades implementadas?"
-- "Explique a arquitetura do sistema"
-- "Quais dependências externas são usadas?"
-- "Como está estruturado o banco de dados?"
-- "Quais são os endpoints da API?"
+2. **Faça uma pergunta**
+   - Digite sua pergunta no campo de texto
+   - Pressione Enter ou clique em "Enviar"
+   - Aguarde a análise ser concluída
 
-## 🏗️ Arquitetura
+3. **Exemplos de perguntas**
+   - "O que este repositório faz?"
+   - "Como funciona a autenticação?"
+   - "Quais são as principais funcionalidades?"
+   - "Explique a arquitetura do projeto"
 
-### Backend (Flask)
-- **`app.py`**: Servidor Flask principal
-- **Endpoints**:
-  - `GET /api/repositories`: Lista repositórios GitHub
-  - `POST /api/ask`: Cria agente e faz pergunta
-  - `GET /api/agent/<id>`: Verifica status do agente
+## 🎨 Interface
 
-### Frontend (HTML/CSS/JavaScript)
-- **Interface responsiva** com design moderno
-- **Comunicação AJAX** com o backend
-- **Estados de loading** e tratamento de erros
-- **Atualização automática** do status dos agentes
-- **Polling inteligente** com prioridade para webhooks
+- **Tema escuro** com tons de preto e cinza
+- **Acentos laranja** para elementos importantes
+- **Grid compacto** para lista de repositórios
+- **Chat fluido** com formatação markdown
+- **Responsivo** para todos os dispositivos
 
-## ⚡ Melhorias com Webhooks
+## 🔧 Estrutura do Projeto
 
-### Problema Resolvido
-Antes, quando você acessava a rota `/conversation`, a API do Cursor ainda não havia terminado a resposta, resultando em dados incompletos ou vazios.
-
-### Solução Implementada
-1. **Webhooks em Tempo Real**: O Cursor envia notificações instantâneas quando o agente muda de status
-2. **Cache Inteligente**: Status e conversas são armazenados localmente para acesso imediato
-3. **Verificação de Segurança**: Assinatura HMAC-SHA256 garante que os webhooks são autênticos
-4. **Fallback Robusto**: Se webhooks falharem, o sistema volta para polling tradicional
-5. **Interface Responsiva**: Atualizações em tempo real na interface do usuário
-
-### Como Funciona
-1. Usuário faz uma pergunta
-2. Agente é criado com URL do webhook
-3. Cursor processa a pergunta em background
-4. Quando termina, Cursor envia webhook para `/webhook`
-5. Sistema atualiza cache e notifica interface
-6. Usuário vê resposta instantaneamente
-
-### Novos Endpoints
-- `POST /webhook` - **Webhook do Cursor para atualizações em tempo real**
-- `GET /api/agents/<id>/status` - **Status do agente via webhook cache**
-- `GET /api/agents/<id>/conversation` - **Conversa do agente com prioridade para webhook**
-
-## 🔧 Configuração da API do Cursor
-
-A aplicação usa a [API de Background Agents do Cursor](https://docs.cursor.com/en/background-agent/api/overview):
-
-- **Base URL**: `https://api.cursor.com`
-- **Autenticação**: Bearer Token
-- **Endpoints utilizados**:
-  - `GET /v0/repositories`: Listar repositórios
-  - `POST /v0/agents`: Criar agentes
-  - `GET /v0/agents/{id}`: Status do agente
-
-## 💰 Custos
-
-⚠️ **Importante**: A API do Cursor tem custos baseados no uso:
-- **Pro**: Inclui US$ 20 de uso de agentes via API
-- **Pro Plus**: Inclui US$ 70 de uso
-- **Ultra**: Inclui US$ 400 de uso
-
-Uso adicional é cobrado separadamente.
-
-## 🛠️ Desenvolvimento
-
-### Estrutura do Projeto
 ```
 ia-zello-5/
-├── app.py                 # Servidor Flask principal
-├── webhook_config.py      # Configuração de webhooks
-├── test_webhook.py        # Script de teste de webhooks
-├── requirements.txt       # Dependências Python
-├── env.example           # Exemplo de configuração
-├── agents_registry.json  # Cache de agentes (gerado automaticamente)
+├── app.py                 # Aplicação Flask principal
 ├── templates/
-│   └── index.html        # Interface web com webhooks
-└── README.md             # Documentação
+│   └── index.html        # Interface web
+├── requirements.txt      # Dependências Python
+├── env.example          # Exemplo de configuração
+├── agents_registry.json # Registro de agentes
+└── README.md           # Este arquivo
 ```
 
-### Dependências
-- **Flask**: Framework web
-- **requests**: Cliente HTTP para API do Cursor
-- **python-dotenv**: Gerenciamento de variáveis de ambiente
-- **flask-cors**: CORS para requisições cross-origin
+## 🚀 Endpoints da API
+
+- `GET /` - Página principal
+- `GET /api/repositorios` - Lista repositórios
+- `POST /api/perguntar` - Faz uma pergunta
+- `GET /api/agentes/<id>/status` - Status do agente
+- `GET /api/agentes/<id>/conversa` - Conversa do agente
 
 ## 🐛 Solução de Problemas
 
-### Erro de Autenticação
-- Verifique se a chave da API está correta no arquivo `.env`
-- Confirme se a chave tem permissões adequadas
+**Erro: "CURSOR_API_KEY não encontrada"**
+- Verifique se o arquivo `.env` existe
+- Confirme se a chave está correta no arquivo
 
-### Nenhum Repositório Encontrado
-- Verifique se sua conta GitHub está conectada ao Cursor
-- Confirme se os repositórios têm as permissões necessárias
+**Erro: "Nenhum repositório encontrado"**
+- Verifique se você tem repositórios conectados ao Cursor
+- Confirme se a chave da API está válida
 
-### Erro ao Criar Agente
-- Verifique se o repositório existe e está acessível
-- Confirme se você tem permissões de leitura no repositório
+**Interface não carrega**
+- Verifique se o servidor está rodando na porta 5000
+- Confirme se não há erros no console do navegador
 
-## 📞 Suporte
+## 📝 Licença
 
-Para dúvidas sobre a API do Cursor:
-- [Documentação Oficial](https://docs.cursor.com/en/background-agent/api/overview)
-- [Discord #background-agent](https://discord.gg/cursor)
-- Email: background-agent-feedback@cursor.com
+Este projeto é de uso livre para fins educacionais e pessoais.
 
-## 📄 Licença
+## 🤝 Contribuição
 
-Este projeto é para fins educacionais e de demonstração.
+Contribuições são bem-vindas! Sinta-se à vontade para:
+- Reportar bugs
+- Sugerir melhorias
+- Enviar pull requests
+
+---
+
+**Desenvolvido com ❤️ para facilitar a análise de repositórios GitHub**

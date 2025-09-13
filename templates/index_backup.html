@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cursor Repository Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .repositories-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid #e9ecef;
+        }
+
+        .repo-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .repo-item {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #dee2e6;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .repo-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-color: #667eea;
+        }
+
+        .repo-item.selected {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .repo-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .repo-description {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+        }
+
+        .repo-url {
+            color: #667eea;
+            font-size: 0.8rem;
+            text-decoration: none;
+        }
+
+        .question-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid #e9ecef;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn.secondary {
+            background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+            margin-left: 10px;
+        }
+
+        .btn.secondary:hover {
+            box-shadow: 0 5px 15px rgba(108, 117, 125, 0.4);
+        }
+        
+        .conversation-separator {
+            display: flex;
+            align-items: center;
+            margin: 20px 0;
+            color: #666;
+        }
+        
+        .separator-line {
+            flex: 1;
+            height: 1px;
+            background: #ddd;
+        }
+        
+        .separator-text {
+            padding: 0 15px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .conversation-message {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .response-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid #e9ecef;
+            margin-top: 20px;
+        }
+
+        .response-content {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            white-space: pre-wrap;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .chat-container {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 2px solid #e9ecef;
+        }
+
+        .chat-message {
+            margin-bottom: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .chat-message.user {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            margin-left: 20px;
+        }
+
+        .chat-message.assistant {
+            background: #f3e5f5;
+            border-left: 4px solid #9c27b0;
+            margin-right: 20px;
+        }
+
+        .chat-message.system {
+            background: #fff3e0;
+            border-left: 4px solid #ff9800;
+            text-align: center;
+            font-style: italic;
+        }
+
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .message-time {
+            color: #666;
+            font-size: 0.8rem;
+        }
+
+        .message-content {
+            line-height: 1.6;
+        }
+
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: #666;
+            font-style: italic;
+        }
+
+        .typing-dots {
+            display: inline-flex;
+            gap: 2px;
+        }
+
+        .typing-dots span {
+            width: 4px;
+            height: 4px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+                opacity: 0.4;
+            }
+            30% {
+                transform: translateY(-10px);
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .response-streaming {
+            background: #e8f5e8;
+            border: 1px solid #c3e6cb;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+
+        .streaming-content {
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            min-height: 100px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .streaming-cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1em;
+            background: #667eea;
+            animation: blink 1s infinite;
+            margin-left: 2px;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        .agent-progress {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #e9ecef;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s ease;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        .agent-details {
+            background: #f0f4ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border: 1px solid #d1e7ff;
+        }
+
+        .agent-link {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .agent-link:hover {
+            text-decoration: underline;
+        }
+
+        .real-time-updates {
+            background: #e8f5e8;
+            border: 1px solid #c3e6cb;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-size: 0.9rem;
+        }
+
+        .update-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 5px 0;
+            padding: 5px;
+            background: white;
+            border-radius: 4px;
+        }
+
+        .update-time {
+            color: #666;
+            font-size: 0.8rem;
+        }
+
+        .update-status {
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .update-status.creating {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .update-status.running {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .update-status.finished {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .error {
+            background: #fff5f5;
+            border-left-color: #e53e3e;
+            color: #c53030;
+        }
+
+        .success {
+            background: #f0fff4;
+            border-left-color: #38a169;
+            color: #2f855a;
+        }
+
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .status.processing {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .status.completed {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+            
+            .main-content {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .repo-list {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Cursor Repository Analyzer</h1>
+            <p>Faça perguntas sobre seus repositórios GitHub usando a API do Cursor com atualizações em tempo real</p>
+        </div>
+
+        <div class="main-content">
+            <!-- Seção de Repositórios -->
+            <div class="section">
+                <h2>📁 Seus Repositórios</h2>
+                <div class="repositories-section">
+                    <button class="btn" onclick="loadRepositories()">🔄 Carregar Repositórios</button>
+                    <button class="btn secondary" onclick="showActiveAgents()">🤖 Agentes Compartilhados</button>
+                    <button class="btn secondary" onclick="clearAgentsCache()">🗑️ Limpar Cache</button>
+                    <div class="repo-list" id="repoList">
+                        <p style="text-align: center; color: #666; padding: 20px;">
+                            Clique em "Carregar Repositórios" para ver seus repositórios GitHub conectados ao Cursor
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Seção de Perguntas -->
+            <div class="section">
+                <h2>❓ Fazer Pergunta</h2>
+                <div class="question-section">
+                    <div class="form-group">
+                        <label for="question">Sua pergunta sobre o repositório:</label>
+                        <textarea 
+                            id="question" 
+                            rows="4" 
+                            placeholder="Ex: O que este repositório faz? Como funciona a autenticação? Quais são as principais funcionalidades?"
+                        ></textarea>
+                    </div>
+                    <button class="btn" id="askBtn" onclick="askQuestion()" disabled>
+                        🚀 Fazer Pergunta
+                    </button>
+                    <div class="loading" id="loading">
+                        <div class="spinner"></div>
+                        <p>Processando sua pergunta...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Seção de Chat -->
+            <div class="response-section" id="responseSection" style="display: none;">
+                <h2>💬 Conversa com o Agente</h2>
+                <div class="chat-container" id="chatContainer">
+                    <div id="chatMessages"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedRepository = null;
+        let currentAgentId = null;
+        let updateHistory = [];
+        let progressInterval = null;
+        let chatMessages = [];
+        let streamingResponse = '';
+        let isStreaming = false;
+
+        // Carregar repositórios
+        async function loadRepositories() {
+            const repoList = document.getElementById('repoList');
+            const askBtn = document.getElementById('askBtn');
+            
+            repoList.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">Carregando repositórios...</p>';
+            
+            try {
+                const response = await fetch('/api/repositories');
+                const data = await response.json();
+                
+                if (data.success) {
+                    if (data.repositories && data.repositories.length > 0) {
+                        repoList.innerHTML = data.repositories.map(repo => `
+                            <div class="repo-item" onclick="selectRepository('${repo.repository}', '${repo.name}', '${repo.description || 'Sem descrição'}')">
+                                <div class="repo-name">${repo.name}</div>
+                                <div class="repo-description">${repo.description || 'Sem descrição'}</div>
+                                <a href="${repo.repository}" target="_blank" class="repo-url">Ver no GitHub</a>
+                            </div>
+                        `).join('');
+                    } else {
+                        repoList.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">Nenhum repositório encontrado. Verifique se sua conta GitHub está conectada ao Cursor.</p>';
+                    }
+                } else {
+                    repoList.innerHTML = `<p style="text-align: center; color: #e53e3e; padding: 20px;">Erro: ${data.error}</p>`;
+                }
+            } catch (error) {
+                repoList.innerHTML = `<p style="text-align: center; color: #e53e3e; padding: 20px;">Erro ao carregar repositórios: ${error.message}</p>`;
+            }
+        }
+
+        // Selecionar repositório
+        function selectRepository(id, name, description) {
+            selectedRepository = { 
+                id: id, 
+                name: name, 
+                description: description,
+                repository: id  // O ID já é a URL completa do repositório
+            };
+            
+            // Remover seleção anterior
+            document.querySelectorAll('.repo-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            
+            // Adicionar seleção atual
+            event.target.closest('.repo-item').classList.add('selected');
+            
+            // Habilitar botão de pergunta
+            document.getElementById('askBtn').disabled = false;
+        }
+
+        // Mostrar agentes compartilhados ativos
+        async function showActiveAgents() {
+            try {
+                const response = await fetch('/api/agents/active');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const count = data.count;
+                    const totalUsers = data.total_users || 0;
+                    const totalQuestions = data.total_questions || 0;
+                    
+                    let message = `🤖 Agentes Compartilhados: ${count}\n`;
+                    message += `👥 Total de Usuários: ${totalUsers}\n`;
+                    message += `❓ Total de Perguntas: ${totalQuestions}\n\n`;
+                    
+                    if (count > 0) {
+                        message += 'Repositórios com agentes compartilhados:\n';
+                        for (const [repoId, agentInfo] of Object.entries(data.shared_agents)) {
+                            const createdTime = new Date(agentInfo.created_at * 1000).toLocaleString();
+                            const lastUsedTime = new Date(agentInfo.last_used * 1000).toLocaleString();
+                            message += `\n• ${repoId}\n`;
+                            message += `  ID: ${agentInfo.agent_id}\n`;
+                            message += `  Usuários: ${agentInfo.users_count}\n`;
+                            message += `  Perguntas: ${agentInfo.total_questions}\n`;
+                            message += `  Criado: ${createdTime}\n`;
+                            message += `  Último uso: ${lastUsedTime}\n`;
+                        }
+                    } else {
+                        message += 'Nenhum agente compartilhado ativo no momento.';
+                    }
+                    
+                    alert(message);
+                } else {
+                    alert(`Erro ao carregar agentes compartilhados: ${data.error}`);
+                }
+            } catch (error) {
+                alert(`Erro ao carregar agentes compartilhados: ${error.message}`);
+            }
+        }
+
+        // Limpar cache de agentes compartilhados
+        async function clearAgentsCache() {
+            if (!confirm('Tem certeza que deseja limpar o cache de agentes compartilhados? Isso fará com que novos agentes sejam criados para cada pergunta.')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/agents/clear', {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('✅ Cache de agentes compartilhados limpo com sucesso!');
+                } else {
+                    alert(`Erro ao limpar cache: ${data.error}`);
+                }
+            } catch (error) {
+                alert(`Erro ao limpar cache: ${error.message}`);
+            }
+        }
+
+        // Fazer pergunta
+        async function askQuestion() {
+            if (!selectedRepository) {
+                alert('Selecione um repositório primeiro');
+                return;
+            }
+            
+            const question = document.getElementById('question').value.trim();
+            if (!question) {
+                alert('Digite uma pergunta');
+                return;
+            }
+            
+            const askBtn = document.getElementById('askBtn');
+            const loading = document.getElementById('loading');
+            const responseSection = document.getElementById('responseSection');
+            const responseContent = document.getElementById('responseContent');
+            
+            askBtn.disabled = true;
+            loading.style.display = 'block';
+            responseSection.style.display = 'block';
+            
+            // Limpar histórico anterior
+            updateHistory = [];
+            chatMessages = [];
+            streamingResponse = '';
+            isStreaming = false;
+            
+            console.log('Iniciando pergunta:', question);
+            console.log('Repositório selecionado:', selectedRepository);
+            
+            // Mostrar pergunta do usuário
+            addChatMessage('user', question, `Repositório: ${selectedRepository.name}`);
+            
+            // Mostrar status do sistema
+            addChatMessage('system', '🔍 Verificando se existe agente ativo para este repositório...');
+            
+            // Mostrar indicador de digitação
+            showTypingIndicator();
+            
+            // Iniciar animação de progresso
+            startProgressAnimation();
+            
+            try {
+                const response = await fetch('/api/ask', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        repository_id: selectedRepository.repository,
+                        question: question
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    currentAgentId = data.agent_id;
+                    
+                    // Mostrar informações sobre reutilização de contexto
+                    if (data.reused_context) {
+                        if (data.shared_agent) {
+                            updateLastSystemMessage(`♻️ Reutilizando agente compartilhado com contexto anterior! (${data.users_count} usuários, ${data.total_questions} perguntas)`);
+                            addUpdate(`Agente compartilhado reutilizado (${data.users_count} usuários)`, 'REUSING');
+                        } else {
+                            updateLastSystemMessage('♻️ Reutilizando agente existente com contexto anterior!');
+                            addUpdate('Contexto reutilizado de agente anterior', 'REUSING');
+                        }
+                    } else {
+                        if (data.shared_agent) {
+                            updateLastSystemMessage('🆕 Criando novo agente compartilhado! Iniciando análise...');
+                            addUpdate('Novo agente compartilhado criado', 'CREATING');
+                        } else {
+                            updateLastSystemMessage('🆕 Criando novo agente! Iniciando análise...');
+                            addUpdate('Novo agente criado', 'CREATING');
+                        }
+                    }
+                    
+                    // Verificar se é um agente FINISHED com followup
+                    if (data.followup_sent) {
+                        updateLastSystemMessage('📤 Enviando pergunta para agente existente...');
+                        addUpdate('Pergunta enviada via followup', 'SENDING');
+                        
+                        // Aguardar um pouco e mostrar a resposta
+                        setTimeout(() => {
+                            updateProgress(100, 'Concluído!');
+                            stopProgressAnimation();
+                            hideTypingIndicator();
+                            
+                            if (data.response) {
+                                showAgentResponse({
+                                    response: data.response,
+                                    summary: data.response,
+                                    status: data.status
+                                });
+                            }
+                            
+                            // Mostrar histórico da conversa se disponível
+                            if (data.conversation) {
+                                showConversationHistory(data.conversation);
+                            }
+                        }, 2000);
+                    } else {
+                        // Atualizar progresso
+                        updateProgress(50, data.reused_context ? 'Reutilizando contexto' : 'Agente criado');
+                        
+                        // Aguardar apenas webhook do Cursor
+                        updateLastSystemMessage('⏳ Aguardando processamento do Cursor...');
+                        addUpdate('Aguardando webhook do Cursor', 'WAITING');
+                    }
+                } else {
+                    responseContent.innerHTML = `
+                        <div class="status error">
+                            ❌ Erro: ${data.error}
+                        </div>
+                        <div class="response-content error">
+                            ${data.details || ''}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                responseContent.innerHTML = `
+                    <div class="status error">
+                        ❌ Erro de conexão
+                    </div>
+                    <div class="response-content error">
+                        ${error.message}
+                    </div>
+                `;
+            } finally {
+                loading.style.display = 'none';
+                askBtn.disabled = false;
+            }
+        }
+
+        // Funções de polling removidas - usando apenas webhooks
+            if (!currentAgentId) return;
+            
+            try {
+                // Primeiro, verificar status via webhook cache
+                const statusResponse = await fetch(`/api/agents/${currentAgentId}/status`);
+                const statusData = await statusResponse.json();
+                
+                if (statusData.success) {
+                    const status = statusData.status;
+                    const lastUpdate = statusData.last_update;
+                    
+                    console.log('Status do agente (webhook):', status);
+                    console.log('Última atualização:', new Date(lastUpdate * 1000).toLocaleString());
+                    
+                    // Adicionar atualização ao histórico
+                    addUpdate(`Status: ${status}`, status);
+                    
+                    // Atualizar progresso baseado no status
+                    let progress = 50;
+                    let progressText = 'Processando...';
+                    
+                    if (status === 'CREATING') {
+                        progress = 30;
+                        progressText = 'Criando agente...';
+                        updateLastSystemMessage('🔧 Criando agente...');
+                    } else if (status === 'RUNNING') {
+                        progress = 70;
+                        progressText = 'Executando análise...';
+                        updateLastSystemMessage('⚡ Executando análise do repositório...');
+                    } else if (status === 'FINISHED' || status === 'completed') {
+                        progress = 100;
+                        progressText = 'Concluído!';
+                        stopProgressAnimation();
+                        hideTypingIndicator();
+                        
+                        // Buscar conversa atualizada
+                        await loadAgentConversation();
+                        return; // Parar polling
+                    } else if (status === 'ERROR' || status === 'FAILED') {
+                        progress = 0;
+                        progressText = 'Falhou';
+                        stopProgressAnimation();
+                        hideTypingIndicator();
+                        addChatMessage('system', '❌ Erro: O agente falhou ao processar sua pergunta.');
+                        return; // Parar polling
+                    } else if (status === 'unknown') {
+                        progress = 40;
+                        progressText = 'Verificando status...';
+                        updateLastSystemMessage('🔍 Verificando status do agente...');
+                    }
+                    
+                    updateProgress(progress, progressText);
+                    
+                    // Continuar verificando se ainda está processando
+                    if (status === 'CREATING' || status === 'RUNNING' || status === 'unknown') {
+                        setTimeout(checkAgentStatus, 3000); // Aumentar intervalo para 3s
+                    } else {
+                        // Parar verificação quando concluído
+                        clearInterval(progressInterval);
+                    }
+                } else {
+                    // Fallback para API tradicional se webhook não funcionar
+                    console.log('Webhook não disponível, usando API tradicional');
+                    await checkAgentStatusLegacy();
+                }
+            } catch (error) {
+                console.error('Erro ao verificar status do agente:', error);
+                addUpdate('Erro ao verificar status', 'ERROR');
+                addChatMessage('system', '❌ Erro ao verificar status do agente.');
+            }
+        }
+
+        // Fallback para verificação de status via API tradicional
+        async function checkAgentStatusLegacy() {
+            if (!currentAgentId) return;
+            
+            try {
+                const response = await fetch(`/api/agent/${currentAgentId}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    const agent = data.agent;
+                    
+                    console.log('Status do agente (API):', agent.status);
+                    
+                    // Adicionar atualização ao histórico
+                    addUpdate(`Status: ${agent.status}`, agent.status);
+                    
+                    // Atualizar progresso baseado no status
+                    let progress = 50;
+                    let progressText = 'Processando...';
+                    
+                    if (agent.status === 'CREATING') {
+                        progress = 30;
+                        progressText = 'Criando agente...';
+                        updateLastSystemMessage('🔧 Criando agente...');
+                    } else if (agent.status === 'RUNNING') {
+                        progress = 70;
+                        progressText = 'Executando análise...';
+                        updateLastSystemMessage('⚡ Executando análise do repositório...');
+                    } else if (agent.status === 'FINISHED' || agent.status === 'completed') {
+                        progress = 100;
+                        progressText = 'Concluído!';
+                        stopProgressAnimation();
+                        hideTypingIndicator();
+                        showAgentResponse(agent);
+                        return; // Parar polling
+                    } else if (agent.status === 'FAILED' || agent.status === 'failed') {
+                        progress = 0;
+                        progressText = 'Falhou';
+                        stopProgressAnimation();
+                        hideTypingIndicator();
+                        addChatMessage('system', '❌ Erro: O agente falhou ao processar sua pergunta.');
+                        return; // Parar polling
+                    }
+                    
+                    updateProgress(progress, progressText);
+                    
+                    // Continuar verificando se ainda está processando
+                    if (agent.status === 'CREATING' || agent.status === 'RUNNING') {
+                        setTimeout(checkAgentStatusLegacy, 2000);
+                    } else {
+                        // Parar verificação quando concluído
+                        clearInterval(progressInterval);
+                    }
+                }
+            } catch (error) {
+                console.error('Erro ao verificar status do agente (legacy):', error);
+                addUpdate('Erro ao verificar status', 'ERROR');
+                addChatMessage('system', '❌ Erro ao verificar status do agente.');
+            }
+        }
+
+        // Carregar conversa do agente (com prioridade para webhook)
+        async function loadAgentConversation() {
+            if (!currentAgentId) return;
+            
+            try {
+                const response = await fetch(`/api/agents/${currentAgentId}/conversation`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    console.log('Conversa carregada via:', data.source);
+                    
+                    if (data.conversation && data.conversation.messages) {
+                        showConversationHistory(data.conversation);
+                    } else {
+                        // Se não há conversa, mostrar mensagem de sucesso
+                        addChatMessage('assistant', 'Análise concluída com sucesso!');
+                    }
+                } else {
+                    console.error('Erro ao carregar conversa:', data.error);
+                    addChatMessage('assistant', 'Análise concluída, mas não foi possível carregar a conversa completa.');
+                }
+            } catch (error) {
+                console.error('Erro ao carregar conversa:', error);
+                addChatMessage('assistant', 'Análise concluída, mas houve um erro ao carregar os detalhes.');
+            }
+        }
+
+
+        // Adicionar atualização ao histórico
+        function addUpdate(message, status) {
+            const now = new Date();
+            const time = now.toLocaleTimeString();
+            
+            updateHistory.push({
+                time: time,
+                message: message,
+                status: status
+            });
+            
+            updateHistoryDisplay();
+        }
+
+        // Atualizar exibição do histórico
+        function updateHistoryDisplay() {
+            const updateList = document.getElementById('updateList');
+            if (!updateList) return;
+            
+            updateList.innerHTML = updateHistory.map(update => `
+                <div class="update-item">
+                    <span class="update-time">${update.time}</span>
+                    <span class="update-status ${update.status.toLowerCase()}">${update.status}</span>
+                    <span>${update.message}</span>
+                </div>
+            `).join('');
+            
+            // Scroll para o final
+            updateList.scrollTop = updateList.scrollHeight;
+        }
+
+        // Atualizar barra de progresso
+        function updateProgress(percentage, text) {
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+            
+            if (progressFill) {
+                progressFill.style.width = `${percentage}%`;
+            }
+            if (progressText) {
+                progressText.textContent = text;
+            }
+        }
+
+        // Iniciar animação de progresso
+        function startProgressAnimation() {
+            let progress = 0;
+            progressInterval = setInterval(() => {
+                progress += Math.random() * 5;
+                if (progress > 90) progress = 90;
+                updateProgress(progress, 'Processando...');
+            }, 1000);
+        }
+
+        // Parar animação de progresso
+        function stopProgressAnimation() {
+            if (progressInterval) {
+                clearInterval(progressInterval);
+                progressInterval = null;
+            }
+        }
+
+        // Adicionar mensagem ao chat
+        function addChatMessage(type, content, subtitle = '') {
+            console.log('addChatMessage chamada:', type, content);
+            const chatMessages = document.getElementById('chatMessages');
+            if (!chatMessages) {
+                console.error('Elemento chatMessages não encontrado');
+                return;
+            }
+            
+            const messageId = 'msg_' + Date.now();
+            const now = new Date();
+            const time = now.toLocaleTimeString();
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `chat-message ${type}`;
+            messageDiv.id = messageId;
+            
+            let headerContent = '';
+            if (type === 'user') {
+                headerContent = '👤 Você';
+            } else if (type === 'assistant') {
+                headerContent = '🤖 Agente Cursor';
+            } else if (type === 'system') {
+                headerContent = '⚙️ Sistema';
+            }
+            
+            messageDiv.innerHTML = `
+                <div class="message-header">
+                    <span>${headerContent}</span>
+                    <span class="message-time">${time}</span>
+                </div>
+                <div class="message-content">${content}</div>
+                ${subtitle ? `<div style="font-size: 0.8rem; color: #666; margin-top: 5px;">${subtitle}</div>` : ''}
+            `;
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            // Armazenar mensagem
+            if (Array.isArray(chatMessages)) {
+                chatMessages.push({
+                    id: messageId,
+                    type: type,
+                    content: content,
+                    subtitle: subtitle,
+                    time: time
+                });
+            }
+        }
+
+        // Atualizar última mensagem do sistema
+        function updateLastSystemMessage(content) {
+            const chatMessages = document.getElementById('chatMessages');
+            if (!chatMessages) return;
+            
+            const lastMessage = chatMessages.lastElementChild;
+            if (lastMessage && lastMessage.classList.contains('system')) {
+                const contentDiv = lastMessage.querySelector('.message-content');
+                if (contentDiv) {
+                    contentDiv.textContent = content;
+                }
+            }
+        }
+
+        // Mostrar indicador de digitação
+        function showTypingIndicator() {
+            const chatMessages = document.getElementById('chatMessages');
+            if (!chatMessages) return;
+            
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'chat-message assistant';
+            typingDiv.id = 'typing-indicator';
+            typingDiv.innerHTML = `
+                <div class="message-header">
+                    <span>🤖 Agente Cursor</span>
+                    <span class="message-time">${new Date().toLocaleTimeString()}</span>
+                </div>
+                <div class="message-content">
+                    <div class="typing-indicator">
+                        <span>Analisando repositório</span>
+                        <div class="typing-dots">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            chatMessages.appendChild(typingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Esconder indicador de digitação
+        function hideTypingIndicator() {
+            const typingIndicator = document.getElementById('typing-indicator');
+            if (typingIndicator) {
+                typingIndicator.remove();
+            }
+        }
+
+        // Mostrar resposta do agente
+        function showAgentResponse(agent) {
+            hideTypingIndicator();
+            
+            console.log('Agente recebido:', agent);
+            
+            let response = 'Análise concluída! O agente processou sua pergunta com sucesso.';
+            
+            // Priorizar summary, depois response, depois mensagem padrão
+            if (agent.summary && agent.summary.trim() !== '') {
+                response = agent.summary;
+                console.log('Usando summary:', response);
+            } else if (agent.response && agent.response.trim() !== '') {
+                response = agent.response;
+                console.log('Usando response:', response);
+            } else {
+                console.log('Usando mensagem padrão');
+            }
+            
+            // Simular streaming da resposta
+            streamResponse(response);
+        }
+
+        // Mostrar histórico da conversa
+        function showConversationHistory(conversation) {
+            const chatMessages = document.getElementById('chatMessages');
+            if (!chatMessages || !conversation || !conversation.messages) return;
+            
+            // Adicionar separador
+            const separator = document.createElement('div');
+            separator.className = 'conversation-separator';
+            separator.innerHTML = `
+                <div class="separator-line"></div>
+                <div class="separator-text">📜 Histórico da Conversa</div>
+                <div class="separator-line"></div>
+            `;
+            chatMessages.appendChild(separator);
+            
+            // Mostrar todas as mensagens da conversa
+            conversation.messages.forEach((msg, index) => {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `chat-message ${msg.type === 'user_message' ? 'user' : 'assistant'}`;
+                
+                const messageText = msg.text || '';
+                const messageTime = new Date().toLocaleTimeString();
+                
+                messageDiv.innerHTML = `
+                    <div class="message-header">
+                        <span>${msg.type === 'user_message' ? '👤 Usuário' : '🤖 Agente Cursor'}</span>
+                        <span class="message-time">${messageTime}</span>
+                    </div>
+                    <div class="message-content">
+                        <div class="conversation-message">${messageText}</div>
+                    </div>
+                `;
+                
+                chatMessages.appendChild(messageDiv);
+            });
+            
+            // Scroll para o final
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Simular streaming da resposta
+        function streamResponse(text) {
+            isStreaming = true;
+            streamingResponse = '';
+            
+            const chatMessages = document.getElementById('chatMessages');
+            if (!chatMessages) return;
+            
+            const responseDiv = document.createElement('div');
+            responseDiv.className = 'chat-message assistant';
+            responseDiv.innerHTML = `
+                <div class="message-header">
+                    <span>🤖 Agente Cursor</span>
+                    <span class="message-time">${new Date().toLocaleTimeString()}</span>
+                </div>
+                <div class="message-content">
+                    <div class="streaming-content" id="streaming-content"></div>
+                </div>
+            `;
+            
+            chatMessages.appendChild(responseDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            const streamingContent = document.getElementById('streaming-content');
+            let index = 0;
+            
+            const streamInterval = setInterval(() => {
+                if (index < text.length) {
+                    streamingResponse += text[index];
+                    streamingContent.innerHTML = streamingResponse + '<span class="streaming-cursor"></span>';
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                    index++;
+                } else {
+                    clearInterval(streamInterval);
+                    streamingContent.innerHTML = streamingResponse;
+                    isStreaming = false;
+                }
+            }, 20); // Velocidade de digitação
+        }
+    </script>
+</body>
+</html>

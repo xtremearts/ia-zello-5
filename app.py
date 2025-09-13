@@ -2,6 +2,8 @@ import os
 import json
 import requests
 import time
+import hmac
+import hashlib
 from flask import Flask, request, jsonify, render_template
 from flask_cors import CORS
 from dotenv import load_dotenv
@@ -18,6 +20,9 @@ CURSOR_API_KEY = os.getenv('CURSOR_API_KEY')
 
 if not CURSOR_API_KEY:
     raise ValueError("CURSOR_API_KEY não encontrada. Configure no arquivo .env")
+
+# Configuração de webhook
+WEBHOOK_URL = os.getenv('WEBHOOK_URL', 'https://your-domain.com/webhook')
 
 # Headers para requisições à API do Cursor
 CURSOR_HEADERS = {
@@ -63,6 +68,35 @@ agents_registry = load_agents_registry()
 # Sistema de filas para perguntas simultâneas
 # Estrutura: {repository_id: [{"user_id": str, "question": str, "timestamp": float}]}
 question_queues = {}
+
+# Sistema de status de agentes para webhooks (REMOVIDO - usando apenas API do Cursor)
+
+def verify_webhook_signature(raw_body, signature):
+    """Verifica a assinatura do webhook usando a chave de API do Cursor"""
+    if not signature or not raw_body or not CURSOR_API_KEY:
+        print("❌ Parâmetros inválidos para verificação de assinatura")
+        return False
+    
+    try:
+        # O Cursor usa sua chave de API para assinar os webhooks
+        expected_signature = 'sha256=' + hmac.new(
+            CURSOR_API_KEY.encode(),
+            raw_body,
+            hashlib.sha256
+        ).hexdigest()
+        
+        is_valid = signature == expected_signature
+        if not is_valid:
+            print(f"❌ Assinatura inválida. Esperada: {expected_signature[:20]}..., Recebida: {signature[:20]}...")
+        else:
+            print(f"✅ Assinatura do webhook verificada com sucesso")
+        
+        return is_valid
+    except Exception as e:
+        print(f"❌ Erro ao verificar assinatura: {e}")
+        return False
+
+# Funções de cache removidas - usando apenas API do Cursor diretamente
 
 def get_shared_agent_for_repository(repository_id, user_id=None):
     """Retorna o agente compartilhado para um repositório, se existir e ainda estiver válido"""
@@ -124,12 +158,18 @@ def get_shared_agent_for_repository(repository_id, user_id=None):
 
 def create_shared_agent_for_repository(repository_id, question, user_id=None):
     """Cria um novo agente compartilhado para um repositório"""
+    # URL do webhook configurada via variável de ambiente
+    webhook_url = WEBHOOK_URL
+    
     agent_data = {
         "source": {
             "repository": repository_id
         },
         "prompt": {
             "text": f"Analise este repositório e responda à seguinte pergunta: {question}"
+        },
+        "webhook": {
+            "url": webhook_url
         }
     }
     
@@ -250,33 +290,6 @@ def get_agents():
             "error": f"Erro interno: {str(e)}"
         }), 500
 
-@app.route('/api/agents/<agent_id>/conversation', methods=['GET'])
-def get_agent_conversation(agent_id):
-    """Recupera o histórico de conversa de um agente"""
-    try:
-        response = requests.get(
-            f"{CURSOR_API_BASE}/v0/agents/{agent_id}/conversation",
-            headers=CURSOR_HEADERS
-        )
-        
-        if response.status_code == 200:
-            data = response.json()
-            return jsonify({
-                "success": True,
-                "conversation": data
-            })
-        else:
-            return jsonify({
-                "success": False,
-                "error": f"Erro ao buscar conversa: {response.status_code}",
-                "details": response.text
-            }), response.status_code
-            
-    except Exception as e:
-        return jsonify({
-            "success": False,
-            "error": f"Erro interno: {str(e)}"
-        }), 500
 
 @app.route('/api/agents/<agent_id>/followup', methods=['POST'])
 def add_followup(agent_id):
@@ -368,7 +381,7 @@ def get_repositories():
                             else:
                                 repo['agent_id'] = agent_id
                                 repo['agent_status'] = 'unknown'
-                        except:
+                        except Exception:
                             repo['agent_id'] = agent_id
                             repo['agent_status'] = 'unknown'
                     else:
@@ -548,8 +561,8 @@ def ask_question():
         }), 500
 
 @app.route('/api/agent/<agent_id>', methods=['GET'])
-def get_agent_status(agent_id):
-    """Busca o status de um agente específico"""
+def get_agent_status_from_api(agent_id):
+    """Busca o status de um agente específico via API"""
     try:
         response = requests.get(
             f"{CURSOR_API_BASE}/v0/agents/{agent_id}",
@@ -619,6 +632,159 @@ def clear_shared_agents_cache():
         })
         
     except Exception as e:
+        return jsonify({
+            "success": False,
+            "error": f"Erro interno: {str(e)}"
+        }), 500
+
+# Endpoint de limpeza de cache removido - não há mais cache local
+
+@app.route('/webhook', methods=['POST'])
+def webhook_handler():
+    """Endpoint para receber webhooks do Cursor conforme documentação oficial"""
+    try:
+        print("🔔 Webhook recebido do Cursor")
+        
+        # Obter headers obrigatórios conforme documentação
+        signature = request.headers.get('X-Webhook-Signature')
+        webhook_id = request.headers.get('X-Webhook-ID')
+        event_type = request.headers.get('X-Webhook-Event')
+        user_agent = request.headers.get('User-Agent')
+        
+        print(f"📋 Headers recebidos:")
+        print(f"   X-Webhook-ID: {webhook_id}")
+        print(f"   X-Webhook-Event: {event_type}")
+        print(f"   User-Agent: {user_agent}")
+        print(f"   X-Webhook-Signature: {signature[:20]}..." if signature else "   X-Webhook-Signature: (ausente)")
+        
+        # Verificar headers obrigatórios
+        if not all([signature, webhook_id, event_type, user_agent]):
+            print("❌ Headers obrigatórios ausentes")
+            return jsonify({"error": "Headers obrigatórios ausentes"}), 400
+        
+        # Verificar User-Agent conforme documentação
+        if user_agent != 'Cursor-Agent-Webhook/1.0':
+            print(f"❌ User-Agent inválido: {user_agent}")
+            return jsonify({"error": "User-Agent inválido"}), 400
+        
+        # Obter dados brutos para verificação de assinatura
+        raw_body = request.get_data()
+        
+        # Verificar assinatura HMAC-SHA256 usando a chave de API do Cursor
+        if not verify_webhook_signature(raw_body, signature):
+            print("❌ Assinatura do webhook inválida")
+            return jsonify({"error": "Assinatura inválida"}), 401
+        
+        # Processar payload JSON
+        try:
+            payload = request.get_json()
+            print(f"📦 Payload do webhook: {json.dumps(payload, indent=2)}")
+        except Exception as e:
+            print(f"❌ Erro ao processar JSON do payload: {e}")
+            return jsonify({"error": "Payload JSON inválido"}), 400
+        
+        # Processar evento conforme documentação
+        if event_type == 'statusChange':
+            agent_id = payload.get('id')
+            status = payload.get('status')
+            timestamp = payload.get('timestamp')
+            
+            print(f"🔄 Evento statusChange: Agente {agent_id} -> Status {status}")
+            
+            if agent_id and status:
+                # Conforme documentação: webhooks são enviados apenas para ERROR ou FINISHED
+                if status in ['FINISHED', 'ERROR']:
+                    print(f"🎯 Agente {agent_id} terminou com status {status}")
+                    print(f"📝 Webhook processado - dados disponíveis na API do Cursor")
+                else:
+                    print(f"ℹ️ Status {status} registrado (webhook não gera ação adicional)")
+            else:
+                print("⚠️ Payload inválido: id ou status ausentes")
+        else:
+            print(f"⚠️ Tipo de evento não suportado: {event_type}")
+        
+        # Retornar resposta de sucesso conforme boas práticas
+        print("✅ Webhook processado com sucesso")
+        return jsonify({"success": True, "webhook_id": webhook_id}), 200
+        
+    except Exception as e:
+        print(f"❌ Erro no processamento do webhook: {e}")
+        return jsonify({"error": "Erro interno do servidor"}), 500
+
+@app.route('/api/agents/<agent_id>/status', methods=['GET'])
+def get_agent_status_endpoint(agent_id):
+    """Retorna o status atual de um agente diretamente da API do Cursor"""
+    try:
+        print(f"🔍 Buscando status do agente {agent_id} da API do Cursor...")
+        
+        response = requests.get(
+            f"{CURSOR_API_BASE}/v0/agents/{agent_id}",
+            headers=CURSOR_HEADERS,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            agent_data = response.json()
+            agent_info = agent_data.get('agent', agent_data)
+            api_status = agent_info.get('status', 'unknown')
+            
+            print(f"✅ Status obtido da API: {api_status}")
+            
+            return jsonify({
+                "success": True,
+                "agent_id": agent_id,
+                "status": api_status,
+                "last_update": time.time(),
+                "data": agent_data,
+                "source": "api"
+            })
+        else:
+            print(f"❌ Erro ao buscar agente da API: {response.status_code}")
+            return jsonify({
+                "success": False,
+                "error": f"Erro ao buscar agente: {response.status_code}",
+                "details": response.text
+            }), response.status_code
+            
+    except Exception as e:
+        print(f"❌ Erro na requisição à API: {e}")
+        return jsonify({
+            "success": False,
+            "error": f"Erro interno: {str(e)}"
+        }), 500
+
+@app.route('/api/agents/<agent_id>/conversation', methods=['GET'])
+def get_agent_conversation(agent_id):
+    """Recupera o histórico de conversa de um agente diretamente da API do Cursor"""
+    try:
+        print(f"🔍 Buscando conversa do agente {agent_id} da API do Cursor")
+        
+        response = requests.get(
+            f"{CURSOR_API_BASE}/v0/agents/{agent_id}/conversation",
+            headers=CURSOR_HEADERS,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            messages_count = len(data.get('messages', []))
+            print(f"✅ Conversa obtida da API: {messages_count} mensagens")
+            
+            return jsonify({
+                "success": True,
+                "conversation": data,
+                "source": "api"
+            })
+        else:
+            print(f"❌ Erro ao buscar conversa: {response.status_code} - {response.text}")
+            return jsonify({
+                "success": False,
+                "error": f"Erro ao buscar conversa: {response.status_code}",
+                "details": response.text
+            }), response.status_code
+            
+    except Exception as e:
+        print(f"❌ Erro interno ao buscar conversa: {e}")
         return jsonify({
             "success": False,
             "error": f"Erro interno: {str(e)}"

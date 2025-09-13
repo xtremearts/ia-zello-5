@@ -9,9 +9,19 @@
     "created_at": 1757640241.5985556,
     "last_used": 1757640241.5985556
   },
+  "https://github.com/xtremearts/estudo-tiago": {
+    "agent_id": "bc-630c1458-fbeb-4c13-a198-1b72251883f9",
+    "created_at": 1757725581.9553301,
+    "last_used": 1757725581.9553304
+  },
   "https://github.com/xtremearts/p21": {
-    "agent_id": "bc-26660117-6ae5-4b82-a23c-03ef3db2c6e1",
-    "created_at": 1757640410.8980262,
-    "last_used": 1757640410.8980265
+    "agent_id": "bc-b348292c-e49c-46f3-b984-60dcf1a19693",
+    "created_at": 1757728453.6741447,
+    "last_used": 1757728453.674145
+  },
+  "https://github.com/xtremearts/tangerino-back": {
+    "agent_id": "bc-3fb92cf4-464c-448f-bb51-01567165a429",
+    "created_at": 1757728783.2150192,
+    "last_used": 1757728783.2150195
   }
 }

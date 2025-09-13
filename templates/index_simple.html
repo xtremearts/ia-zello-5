@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cursor Repository Analyzer</title>
+    <style>
+        /* Estilos básicos - mantendo apenas o essencial */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f7fa;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .section {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1, h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+        
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 5px;
+        }
+        
+        .btn:hover {
+            background: #5a6fd8;
+        }
+        
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        
+        textarea, input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .repo-item {
+            padding: 15px;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .repo-item:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+        
+        .repo-item.selected {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+        
+        .chat-container {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            padding: 12px;
+            border-radius: 8px;
+        }
+        
+        .message.user {
+            background: #667eea;
+            color: white;
+            margin-left: 20px;
+        }
+        
+        .message.assistant {
+            background: #e9ecef;
+            margin-right: 20px;
+        }
+        
+        .message.system {
+            background: #fff3cd;
+            color: #856404;
+            text-align: center;
+            font-style: italic;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 Cursor Repository Analyzer</h1>
+        <p>Faça perguntas sobre seus repositórios GitHub conectados ao Cursor</p>
+        
+        <!-- Seção de Repositórios -->
+        <div class="section">
+            <h2>📁 Seus Repositórios</h2>
+            <div class="repositories-section">
+                <button class="btn" onclick="loadRepositories()">🔄 Carregar Repositórios</button>
+                <button class="btn secondary" onclick="showActiveAgents()">🤖 Agentes Compartilhados</button>
+                <div class="repo-list" id="repoList">
+                    <p style="text-align: center; color: #666; padding: 20px;">
+                        Clique em "Carregar Repositórios" para ver seus repositórios GitHub conectados ao Cursor
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seção de Perguntas -->
+        <div class="section">
+            <h2>❓ Fazer Pergunta</h2>
+            <div class="question-section">
+                <div class="form-group">
+                    <label for="question">Sua pergunta sobre o repositório:</label>
+                    <textarea 
+                        id="question" 
+                        rows="4" 
+                        placeholder="Ex: O que este repositório faz? Como funciona a autenticação? Quais são as principais funcionalidades?"
+                    ></textarea>
+                </div>
+                <button id="askBtn" class="btn" onclick="askQuestion()" disabled>
+                    🤔 Fazer Pergunta
+                </button>
+            </div>
+        </div>
+
+        <!-- Seção de Resposta -->
+        <div class="section" id="responseSection" style="display: none;">
+            <h2>💬 Resposta da IA</h2>
+            <div class="loading" id="loading">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <p id="progressText">Processando...</p>
+            </div>
+            <div class="chat-container" id="responseContent">
+                <!-- Mensagens do chat aparecerão aqui -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedRepository = null;
+        let currentAgentId = null;
+        let chatMessages = [];
+
+        // Carregar repositórios
+        async function loadRepositories() {
+            try {
+                const response = await fetch('/api/repositories');
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayRepositories(data.repositories);
+                } else {
+                    alert(`Erro ao carregar repositórios: ${data.error}`);
+                }
+            } catch (error) {
+                alert(`Erro ao carregar repositórios: ${error.message}`);
+            }
+        }
+
+        // Exibir repositórios
+        function displayRepositories(repositories) {
+            const repoList = document.getElementById('repoList');
+            
+            if (repositories.length === 0) {
+                repoList.innerHTML = '<p style="text-align: center; color: #666;">Nenhum repositório encontrado.</p>';
+                return;
+            }
+            
+            repoList.innerHTML = repositories.map(repo => `
+                <div class="repo-item" onclick="selectRepository('${repo.repository}', '${repo.name}')">
+                    <strong>${repo.name}</strong><br>
+                    <small>${repo.repository}</small>
+                    ${repo.agent_id ? `<br><span style="color: #28a745;">🤖 Agente ativo: ${repo.agent_status || 'ativo'}</span>` : ''}
+                </div>
+            `).join('');
+        }
+
+        // Selecionar repositório
+        function selectRepository(repoUrl, repoName) {
+            selectedRepository = { repository: repoUrl, name: repoName };
+            
+            // Remover seleção anterior
+            document.querySelectorAll('.repo-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            
+            // Marcar como selecionado
+            event.target.closest('.repo-item').classList.add('selected');
+            
+            // Habilitar botão de pergunta
+            document.getElementById('askBtn').disabled = false;
+        }
+
+        // Mostrar agentes compartilhados
+        async function showActiveAgents() {
+            try {
+                const response = await fetch('/api/agents/active');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const count = data.count;
+                    const totalUsers = data.total_users || 0;
+                    const totalQuestions = data.total_questions || 0;
+                    
+                    let message = `🤖 Agentes Compartilhados: ${count}\n`;
+                    message += `👥 Total de Usuários: ${totalUsers}\n`;
+                    message += `❓ Total de Perguntas: ${totalQuestions}\n\n`;
+                    
+                    if (count > 0) {
+                        message += 'Repositórios com agentes compartilhados:\n';
+                        for (const [repoId, agentInfo] of Object.entries(data.shared_agents)) {
+                            const createdTime = new Date(agentInfo.created_at * 1000).toLocaleString();
+                            message += `\n• ${repoId}\n`;
+                            message += `  ID: ${agentInfo.agent_id}\n`;
+                            message += `  Usuários: ${agentInfo.users_count}\n`;
+                            message += `  Perguntas: ${agentInfo.total_questions}\n`;
+                            message += `  Criado: ${createdTime}\n`;
+                        }
+                    } else {
+                        message += 'Nenhum agente compartilhado ativo no momento.';
+                    }
+                    
+                    alert(message);
+                } else {
+                    alert(`Erro ao carregar agentes compartilhados: ${data.error}`);
+                }
+            } catch (error) {
+                alert(`Erro ao carregar agentes compartilhados: ${error.message}`);
+            }
+        }
+
+        // Fazer pergunta
+        async function askQuestion() {
+            if (!selectedRepository) {
+                alert('Selecione um repositório primeiro');
+                return;
+            }
+            
+            const question = document.getElementById('question').value.trim();
+            if (!question) {
+                alert('Digite uma pergunta');
+                return;
+            }
+            
+            const askBtn = document.getElementById('askBtn');
+            const loading = document.getElementById('loading');
+            const responseSection = document.getElementById('responseSection');
+            const responseContent = document.getElementById('responseContent');
+            
+            askBtn.disabled = true;
+            loading.style.display = 'block';
+            responseSection.style.display = 'block';
+            
+            // Limpar chat anterior
+            chatMessages = [];
+            responseContent.innerHTML = '';
+            
+            // Mostrar pergunta do usuário
+            addChatMessage('user', question, `Repositório: ${selectedRepository.name}`);
+            
+            // Mostrar status do sistema
+            addChatMessage('system', '🔍 Enviando pergunta para o Cursor...');
+            
+            try {
+                const response = await fetch('/api/ask', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        repository_id: selectedRepository.repository,
+                        question: question
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    currentAgentId = data.agent_id;
+                    
+                    if (data.reused_context) {
+                        addChatMessage('system', '♻️ Reutilizando agente existente com contexto anterior!');
+                    } else {
+                        addChatMessage('system', '🆕 Criando novo agente! Iniciando análise...');
+                    }
+                    
+                    if (data.followup_sent) {
+                        addChatMessage('system', '📤 Enviando pergunta para agente existente...');
+                        
+                        // Aguardar um pouco e mostrar a resposta
+                        setTimeout(() => {
+                            updateProgress(100, 'Concluído!');
+                            loading.style.display = 'none';
+                            
+                            if (data.response) {
+                                addChatMessage('assistant', data.response);
+                            }
+                        }, 2000);
+                    } else {
+                        // Aguardar apenas webhook do Cursor
+                        updateProgress(50, 'Aguardando processamento do Cursor...');
+                        addChatMessage('system', '⏳ Aguardando processamento do Cursor...');
+                        
+                        // Simular progresso enquanto aguarda webhook
+                        let progress = 50;
+                        const progressInterval = setInterval(() => {
+                            progress += Math.random() * 10;
+                            if (progress > 90) progress = 90;
+                            updateProgress(progress, 'Processando...');
+                        }, 1000);
+                        
+                        // Limpar intervalo quando webhook chegar (simulação)
+                        setTimeout(() => {
+                            clearInterval(progressInterval);
+                            updateProgress(100, 'Concluído!');
+                            loading.style.display = 'none';
+                            addChatMessage('system', '✅ Processamento concluído!');
+                            addChatMessage('assistant', 'Análise concluída com sucesso! (Esta é uma resposta simulada - em produção, o webhook do Cursor fornecerá a resposta real)');
+                        }, 10000); // Simular 10 segundos de processamento
+                    }
+                } else {
+                    responseContent.innerHTML = `
+                        <div class="message system">
+                            ❌ Erro: ${data.error}
+                        </div>
+                    `;
+                    loading.style.display = 'none';
+                }
+            } catch (error) {
+                responseContent.innerHTML = `
+                    <div class="message system">
+                        ❌ Erro de conexão: ${error.message}
+                    </div>
+                `;
+                loading.style.display = 'none';
+            } finally {
+                askBtn.disabled = false;
+            }
+        }
+
+        // Adicionar mensagem ao chat
+        function addChatMessage(type, content, context = '') {
+            const responseContent = document.getElementById('responseContent');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            
+            let messageContent = content;
+            if (context) {
+                messageContent = `<strong>${context}</strong><br>${content}`;
+            }
+            
+            messageDiv.innerHTML = messageContent;
+            responseContent.appendChild(messageDiv);
+            responseContent.scrollTop = responseContent.scrollHeight;
+            
+            // Salvar no histórico
+            chatMessages.push({ type, content, context, timestamp: new Date() });
+        }
+
+        // Atualizar barra de progresso
+        function updateProgress(percentage, text) {
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+            
+            progressFill.style.width = `${percentage}%`;
+            progressText.textContent = text;
+        }
+    </script>
+</body>
+</html>

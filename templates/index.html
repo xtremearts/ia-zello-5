@@ -677,7 +677,7 @@
                             if (data.response) {
                                 adicionarMensagem('assistant', data.response);
                             }
-                        }, 2000);
+                        }, 8000);
                     } else {
                         atualizarProgresso(50, 'Processando...');
                         adicionarMensagem('system', '⚡ Processando pergunta no Z-Wiki ...');
@@ -791,7 +791,7 @@
             if (!currentAgentId) return;
             
             let pollCount = 0;
-            const maxPolls = 30;
+            const maxPolls = 120;
             
             const pollInterval = setInterval(async () => {
                 pollCount++;
@@ -837,7 +837,7 @@
                         await carregarConversaAgente();
                     }
                 }
-            }, 2000);
+            }, 8000);
         }
 
         // Carregar conversa do agente
@@ -845,7 +845,7 @@
             if (!currentAgentId) return;
             
             try {
-                const response = await fetch(`/api/agentes/${currentAgentId}/conversation`);
+                const response = await fetch(`/api/agentes/${currentAgentId}/conversa`);
                 const data = await response.json();
                 
                 if (data.success && data.conversation && data.conversation.messages) {

@@ -66,9 +66,6 @@ agents_registry = carregar_registro_agentes()
 question_queues = {}
 
 
-
-# Funções de cache removidas - usando apenas API do Cursor diretamente
-
 def obter_agente_compartilhado_para_repositorio(repository_id, user_id=None):
     """Retorna o agente compartilhado para um repositório, se existir e ainda estiver válido"""
     print(f"Verificando agente compartilhado para repositório: {repository_id}")
@@ -562,14 +559,53 @@ def obter_status_agente(agent_id):
             
             print(f"✅ Status obtido da API: {api_status}")
             
-            return jsonify({
+            # Se o agente estiver finalizado, buscar também a conversa
+            conversation_data = None
+            last_response = None
+            
+            if api_status == 'FINISHED':
+                print("🔄 Agente finalizado, buscando conversa...")
+                try:
+                    conversation_response = requests.get(
+                        f"{CURSOR_API_BASE}/v0/agents/{agent_id}/conversation",
+                        headers=CURSOR_HEADERS,
+                        timeout=10
+                    )
+                    
+                    if conversation_response.status_code == 200:
+                        conversation_data = conversation_response.json()
+                        messages = conversation_data.get('messages', [])
+                        print(f"✅ Conversa obtida: {len(messages)} mensagens")
+                        
+                        # Extrair a última resposta do assistente
+                        for msg in reversed(messages):
+                            if msg.get('type') == 'assistant_message':
+                                last_response = msg.get('text', '')
+                                break
+                        
+                        print(f"📝 Última resposta do assistente: {last_response[:100]}..." if last_response else "Nenhuma resposta encontrada")
+                    else:
+                        print(f"⚠️ Erro ao buscar conversa: {conversation_response.status_code}")
+                        
+                except Exception as conv_error:
+                    print(f"⚠️ Erro ao buscar conversa: {conv_error}")
+            
+            result = {
                 "success": True,
                 "agent_id": agent_id,
                 "status": api_status,
                 "last_update": time.time(),
                 "data": agent_data,
                 "source": "api"
-            })
+            }
+            
+            # Adicionar dados da conversa se disponível
+            if conversation_data:
+                result["conversation"] = conversation_data
+                result["last_response"] = last_response
+                result["messages_count"] = len(conversation_data.get('messages', []))
+            
+            return jsonify(result)
         else:
             print(f"❌ Erro ao buscar agente da API: {response.status_code}")
             return jsonify({
